@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "title": "ՀՀ ՆԳՆ՝ վարորդական իրավունքի տեսական քննության հարցաշար",
+    "url": "https://roadpolice.am/hy/viv-exam",
+    "pdfUrl": "https://roadpolice.am/exam/dt/hy/1.pdf?v=1793943118",
+    "language": "hy",
+    "licenseGroups": ["D", "T"],
+    "group": 1,
+    "officialQuestionCount": 164,
+    "verifiedImportedCount": 10,
+    "note": "Initial verified import. Diagram assets and the remaining questions must be extracted from the official PDF before this group is marked complete."
+  },
+  "questions": [
+    {
+      "id": "dt-g1-q001",
+      "text": "Նշաններից ո՞րն է կոչվում «Արգելքի շրջանցումը ձախից»։",
+      "options": ["1", "2", "3", "4", "5"],
+      "correctOptionIndex": 2,
+      "visual": { "required": true, "asset": null, "status": "needs_official_pdf_image_extraction" },
+      "animation": { "type": "sign_identification", "status": "pending_visual_asset" }
+    },
+    {
+      "id": "dt-g1-q002",
+      "text": "Թույլատրվու՞մ է արդյոք ավտոբուսի վարորդին մուտք գործել խաչմերուկ տվյալ իրադրությունում։",
+      "options": ["Թույլատրվում է", "Արգելվում է", "Թույլատրվում է, եթե ավտոբուսը երթեւեկում է սահմանված երթուղով"],
+      "correctOptionIndex": 1,
+      "visual": { "required": true, "asset": null, "status": "needs_official_pdf_image_extraction" },
+      "animation": { "type": "intersection_entry_and_yield", "status": "pending_visual_asset" }
+    },
+    {
+      "id": "dt-g1-q003",
+      "text": "Նշված դեպքում ո՞ր գոտուց պետք է կատարվի աջ շրջադարձը։",
+      "options": ["Միայն երկրորդ գոտուց", "Միայն «A» գծանշումով նշված աջ եզրային գոտուց"],
+      "correctOptionIndex": 1,
+      "visual": { "required": true, "asset": null, "status": "needs_official_pdf_image_extraction" },
+      "animation": { "type": "lane_selection_and_right_turn", "status": "pending_visual_asset" }
+    },
+    {
+      "id": "dt-g1-q004",
+      "text": "Խաչմերուկում կազմակերպված է շրջանաձեւ երթեւեկություն։ Երթեւեկելի մասը, որով մոտենում եք խաչմերուկին, ունի երթեւեկության երկու գոտի։ Խաչմերուկ մուտք գործելիս՝ շրջադարձ կատարելու համար ո՞ր գոտին եք պարտավոր զբաղեցնել։",
+      "options": ["Աջ գոտին", "Ձախ գոտին", "Կա՛մ աջ, կա՛մ ձախ գոտին"],
+      "correctOptionIndex": 2,
+      "visual": { "required": false, "asset": null, "status": "text_only" },
+      "animation": { "type": "roundabout_lane_choice", "status": "pending_scenario_validation" }
+    },
+    {
+      "id": "dt-g1-q005",
+      "text": "Երկկողմ երթեւեկությամբ գծանշված ճանապարհներին, երեք գոտու առկայության դեպքում (բացառությամբ երթեւեկության դարձափոխային կարգավորմամբ ճանապարհների), որոնցից միջինն օգտագործվում է երկու ուղղություններով երթեւեկության համար, ձախ եզրային գոտի մուտք գործելը",
+      "options": ["Թույլատրվում է։", "Արգելվում է։", "Թույլատրվում է՝ միայն վազանցի, շրջանցման, ձախ շրջադարձի կամ հետադարձի համար։"],
+      "correctOptionIndex": 1,
+      "visual": { "required": false, "asset": null, "status": "text_only" },
+      "animation": { "type": "lane_rule_explainer", "status": "pending_scenario_validation" }
+    },
+    {
+      "id": "dt-g1-q006",
+      "text": "Հետադարձն արգելվում է",
+      "options": ["Հետիոտնային անցումների վրա։", "Թունելներում։", "Կամուրջների, ուղեկամուրջների, էստակադների վրա եւ դրանց տակ։", "Երկաթուղային գծանցներում։", "Թվարկած բոլոր դեպքերում։"],
+      "correctOptionIndex": 4,
+      "visual": { "required": false, "asset": null, "status": "text_only" },
+      "animation": { "type": "prohibited_u_turn_locations", "status": "pending_scenario_validation" }
+    },
+    {
+      "id": "dt-g1-q007",
+      "text": "Թույլատրվու՞մ է դեղին ավտոբուսի վարորդին մուտք գործել խաչմերուկ։",
+      "options": ["Թույլատրվում է", "Արգելվում է", "Թույլատրվում է, եթե ավտոբուսը երթեւեկում է սահմանված երթուղով"],
+      "correctOptionIndex": 1,
+      "visual": { "required": true, "asset": null, "status": "needs_official_pdf_image_extraction" },
+      "animation": { "type": "intersection_entry_and_yield", "status": "pending_visual_asset" }
+    },
+    {
+      "id": "dt-g1-q008",
+      "text": "Հետադարձն արգելվում է, եթե ճանապարհի թեկուզ եւ մեկ ուղղությամբ տեսանելիությունը պակաս է",
+      "options": ["100 մ-ից։", "150 մ-ից։", "300 մ-ից։"],
+      "correctOptionIndex": 0,
+      "visual": { "required": false, "asset": null, "status": "text_only" },
+      "animation": { "type": "visibility_distance_explainer", "status": "pending_scenario_validation" }
+    },
+    {
+      "id": "dt-g1-q009",
+      "text": "Դուք երթեւեկում եք երեք գոտի ունեցող երկկողմ երթեւեկությամբ ճանապարհով։ Ո՞ր դեպքում է թույլատրվում մուտք գործել միջին գոտի։",
+      "options": ["Միայն վազանցի դեպքում", "Միայն շրջանցման դեպքում", "Միայն ձախ շրջադարձի կամ հետադարձի դեպքում", "Թվարկած բոլոր դեպքերում"],
+      "correctOptionIndex": 3,
+      "visual": { "required": false, "asset": null, "status": "text_only" },
+      "animation": { "type": "middle_lane_use", "status": "pending_scenario_validation" }
+    },
+    {
+      "id": "dt-g1-q010",
+      "text": "Ճանապարհային նշանների, գծանշման եւ բաժանարար գոտու բացակայության դեպքում վարորդները երկկողմ երթեւեկությամբ ճանապարհների երթեւեկելի մասում գտնվող ճանապարհային կառույցների տարրերը պետք է շրջանցեն",
+      "options": ["Աջ կողմից։", "Ձախ կողմից։"],
+      "correctOptionIndex": 0,
+      "visual": { "required": false, "asset": null, "status": "text_only" },
+      "animation": { "type": "obstacle_pass_side", "status": "pending_scenario_validation" }
+    }
+  ]
+}
