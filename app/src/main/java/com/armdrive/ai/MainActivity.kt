@@ -66,6 +66,7 @@ private val questions = listOf(
 private fun ArmDriveQuiz() {
     var index by remember { mutableIntStateOf(0) }
     var answer by remember { mutableIntStateOf(-1) }
+    var animationRun by remember { mutableIntStateOf(0) }
     var rightCount by remember { mutableIntStateOf(0) }
     var answered by remember { mutableIntStateOf(0) }
     var showResult by remember { mutableStateOf(false) }
@@ -144,8 +145,8 @@ private fun ArmDriveQuiz() {
                             pageImages[q.number]?.let { bitmap ->
                                 Box(Modifier.fillMaxWidth().heightIn(max = 230.dp)) {
                                     Image(bitmap.asImageBitmap(), contentDescription = "Պաշտոնական հարցի բնօրինակ նկար", modifier = Modifier.fillMaxWidth().heightIn(max = 230.dp))
-                                    if (answer != -1) {
-                                        OfficialDiagramAnimation(questionNumber = q.number, correct = answer == q.correct, sourceBitmap = bitmap)
+                                    if (answer != -1 && animationRun > 0) {
+                                        OfficialDiagramAnimation(questionNumber = q.number, correct = answer == q.correct, sourceBitmap = bitmap, runId = animationRun)
                                     }
                                 }
                             } ?: if (q.crop != 0) {
@@ -191,10 +192,15 @@ private fun ArmDriveQuiz() {
                         }
                     }
                     item {
+                        Button(onClick = { animationRun++ }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF087F65))) {
+                            Text("Դիտել անիմացիան ↻")
+                        }
+                    }
+                    item {
                         Button(
                             onClick = {
                                 if (index == questions.lastIndex) showResult = true
-                                else { index++; answer = -1 }
+                                else { index++; answer = -1; animationRun = 0 }
                             },
                             modifier = Modifier.fillMaxWidth()
                         ) { Text(if (index == questions.lastIndex) "Ավարտել թեստը" else "Հաջորդ հարցը") }
@@ -242,29 +248,27 @@ private fun makeBusSprite(source: Bitmap): Bitmap {
 }
 
 @Composable
-private fun OfficialDiagramAnimation(questionNumber: Int, correct: Boolean, sourceBitmap: Bitmap) {
-    // The animation is rendered directly over the official question illustration.
-    // Question 7 is the first real-vehicle prototype: the original yellow bus is
-    // extracted from the source image and moved along the road after an answer.
-    if (questionNumber != 7) return
+private fun OfficialDiagramAnimation(questionNumber: Int, correct: Boolean, sourceBitmap: Bitmap, runId: Int) {
+    // Explicit replay: animation starts only after the learner presses the button.
+    if (questionNumber != 2 && questionNumber != 7) return
+    val progress = remember(questionNumber, correct, runId) { Animatable(0f) }
+    var showingCorrection by remember(questionNumber, correct, runId) { mutableStateOf(false) }
+    val busSprite = remember(sourceBitmap, questionNumber) {
+        if (questionNumber == 7) makeBusSprite(sourceBitmap) else null
+    }
 
-    val progress = remember(questionNumber, correct) { Animatable(0f) }
-    var showingCorrection by remember(questionNumber, correct) { mutableStateOf(false) }
-    val busSprite = remember(sourceBitmap, questionNumber) { makeBusSprite(sourceBitmap) }
-
-    LaunchedEffect(questionNumber, correct) {
+    LaunchedEffect(questionNumber, correct, runId) {
         progress.snapTo(0f)
         showingCorrection = false
-        if (correct) {
-            progress.animateTo(1f, animationSpec = tween(durationMillis = 2600))
-        } else {
-            // First demonstrate the unsafe maneuver and its consequence.
-            progress.animateTo(1f, animationSpec = tween(durationMillis = 2600))
-            kotlinx.coroutines.delay(700)
-            // Then replay the bus along the safe, correct maneuver.
+        if (!correct) {
+            progress.animateTo(1f, animationSpec = tween(durationMillis = 2200))
+            kotlinx.coroutines.delay(900)
             progress.snapTo(0f)
             showingCorrection = true
-            progress.animateTo(1f, animationSpec = tween(durationMillis = 2600))
+            progress.animateTo(1f, animationSpec = tween(durationMillis = 2200))
+        } else {
+            showingCorrection = true
+            progress.animateTo(1f, animationSpec = tween(durationMillis = 2200))
         }
     }
 
@@ -273,45 +277,41 @@ private fun OfficialDiagramAnimation(questionNumber: Int, correct: Boolean, sour
         val w = size.width
         val h = size.height
         fun xy(x: Float, y: Float) = Offset(w * x, h * y)
-
-        // Redraw the extracted original bus sprite over its resting position.
-        drawRect(
-            color = Color(0xFFF1F1F1),
-            topLeft = xy(0.235f, 0.49f),
-            size = Size(w * 0.44f, h * 0.51f)
-        )
-
         val eased = p * p * (3f - 2f * p)
         val safeRun = correct || showingCorrection
-        val distance = if (safeRun) 0.045f else 0.315f
-        val x = w * (0.235f + (if (safeRun) 0.0f else 0.015f * eased))
-        val y = h * (0.49f - distance * eased)
-        val spriteW = w * 0.43f
-        val spriteH = h * 0.49f
 
-        drawImage(
-            image = busSprite.asImageBitmap(),
-            dstOffset = IntOffset(x.toInt(), y.toInt()),
-            dstSize = IntSize(spriteW.toInt(), spriteH.toInt())
-        )
-
-        // Show the impact only during the unsafe first pass, not during correction.
-        if (!correct && !showingCorrection && p > 0.78f) {
-            val impactProgress = ((p - 0.78f) / 0.22f).coerceIn(0f, 1f)
-            val center = xy(0.61f, 0.25f)
-            val radius = 10f + 28f * impactProgress
-            drawCircle(Color(0xFFFFB300).copy(alpha = 0.72f * (1f - impactProgress * 0.25f)), radius, center)
-            drawCircle(Color(0xFFE53935).copy(alpha = 0.82f), radius * 0.52f, center)
-            for (i in 0 until 8) {
-                val angle = i * (Math.PI / 4.0)
-                val dx = kotlin.math.cos(angle).toFloat()
-                val dy = kotlin.math.sin(angle).toFloat()
-                drawLine(
-                    Color(0xFFFF6D00).copy(alpha = 1f - impactProgress * 0.35f),
-                    center + Offset(dx * (radius + 3f), dy * (radius + 3f)),
-                    center + Offset(dx * (radius + 17f), dy * (radius + 17f)),
-                    strokeWidth = 4f
-                )
+        if (questionNumber == 7) {
+            drawRect(Color(0xFFF1F1F1), topLeft = xy(0.235f, 0.49f), size = Size(w * 0.44f, h * 0.51f))
+            val distance = if (safeRun) 0.045f else 0.315f
+            val x = w * (0.235f + (if (safeRun) 0.0f else 0.015f * eased))
+            val y = h * (0.49f - distance * eased)
+            busSprite?.let {
+                drawImage(it.asImageBitmap(), dstOffset = IntOffset(x.toInt(), y.toInt()), dstSize = IntSize((w * 0.43f).toInt(), (h * 0.49f).toInt()))
+            }
+            if (!safeRun && p > 0.78f) {
+                val c = xy(0.61f, 0.25f)
+                val r = 12f + 30f * ((p - 0.78f) / 0.22f).coerceIn(0f, 1f)
+                drawCircle(Color(0xFFFFB300).copy(alpha = 0.8f), r, c)
+                drawCircle(Color(0xFFE53935), r * 0.5f, c)
+            }
+        } else if (questionNumber == 2) {
+            // Q2 correct answer: the bus must not enter the intersection.
+            val start = xy(0.53f, 0.28f)
+            val travel = if (safeRun) 0f else 0.28f * eased
+            val busCenter = Offset(start.x, start.y + h * travel)
+            val busW = w * 0.16f
+            val busH = h * 0.34f
+            drawRoundRect(Color(0xFFFFC928), topLeft = Offset(busCenter.x - busW / 2, busCenter.y - busH / 2), size = Size(busW, busH), cornerRadius = androidx.compose.ui.geometry.CornerRadius(12f))
+            drawRoundRect(Color(0xFF244B68), topLeft = Offset(busCenter.x - busW * 0.34f, busCenter.y - busH * 0.34f), size = Size(busW * 0.68f, busH * 0.28f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(6f))
+            drawRoundRect(Color(0xFF244B68), topLeft = Offset(busCenter.x - busW * 0.34f, busCenter.y + busH * 0.08f), size = Size(busW * 0.68f, busH * 0.16f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(5f))
+            if (safeRun) {
+                drawCircle(Color(0xFF18A875).copy(alpha = 0.25f + 0.2f * kotlin.math.sin(p * Math.PI).toFloat()), w * 0.12f, start, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 7f))
+                drawLine(Color(0xFF18A875), xy(0.42f, 0.50f), xy(0.64f, 0.50f), strokeWidth = 6f)
+            } else if (p > 0.72f) {
+                val danger = ((p - 0.72f) / 0.28f).coerceIn(0f, 1f)
+                drawCircle(Color(0xFFE53935).copy(alpha = 0.75f), w * (0.08f + 0.04f * danger), busCenter)
+                drawLine(Color.Red, xy(0.43f, 0.62f), xy(0.63f, 0.82f), strokeWidth = 8f)
+                drawLine(Color.Red, xy(0.63f, 0.62f), xy(0.43f, 0.82f), strokeWidth = 8f)
             }
         }
     }
