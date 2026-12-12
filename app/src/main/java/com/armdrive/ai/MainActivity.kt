@@ -186,14 +186,20 @@ private fun ArmDriveQuiz() {
                         Card(colors = CardDefaults.cardColors(containerColor = if (correct) Color(0xFFE4F5EC) else Color(0xFFFFEAEA))) {
                             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(if (correct) "ՃԻՇՏ ՊԱՏԱՍԽԱՆ" else "ՍԽԱԼ ՊԱՏԱՍԽԱՆ", color = if (correct) Color(0xFF087F65) else Color(0xFFB3261E), fontWeight = FontWeight.ExtraBold)
-                                Text(if (correct) "Ապրե՛ս։ Ճիշտ տարբերակն ընտրեցիր։" else "Սխալ տարբերակ։ Դիտիր վտանգավոր ընթացքը և ճիշտ լուծումը։")
+                                Text(when {
+                                    correct -> "Ապրե՛ս։ Ճիշտ տարբերակն ընտրեցիր։"
+                                    q.number == 2 || q.number == 7 -> "Սխալ տարբերակ։ Սեղմիր «Դիտել անիմացիան»՝ վտանգավոր ընթացքն ու ճիշտ լուծումը տեսնելու համար։"
+                                    else -> "Սխալ տարբերակ։ Այս հարցի անիմացիան դեռ պատրաստ չէ։"
+                                })
                                 Text("Պաշտոնական ճիշտ պատասխան՝ ${q.correct + 1}", fontWeight = FontWeight.Bold)
                             }
                         }
                     }
-                    item {
-                        Button(onClick = { animationRun++ }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF087F65))) {
-                            Text("Դիտել անիմացիան ↻")
+                    if (q.number == 2 || q.number == 7) {
+                        item {
+                            Button(onClick = { animationRun++ }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF087F65))) {
+                                Text("Դիտել անիմացիան ↻")
+                            }
                         }
                     }
                     item {
