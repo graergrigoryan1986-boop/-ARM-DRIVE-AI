@@ -140,7 +140,12 @@ private fun ArmDriveQuiz() {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text(q.text, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = Color(0xFF172B42))
                             pageImages[q.number]?.let { bitmap ->
-                                Image(bitmap.asImageBitmap(), contentDescription = "Պաշտոնական հարցի նկար", modifier = Modifier.fillMaxWidth().heightIn(max = 230.dp))
+                                Box(Modifier.fillMaxWidth().heightIn(max = 230.dp)) {
+                                    Image(bitmap.asImageBitmap(), contentDescription = "Պաշտոնական հարցի բնօրինակ նկար", modifier = Modifier.fillMaxWidth().heightIn(max = 230.dp))
+                                    if (answer != -1) {
+                                        OfficialDiagramAnimation(questionNumber = q.number, correct = answer == q.correct)
+                                    }
+                                }
                             } ?: if (q.crop != 0) {
                                 Text(imageStatus, color = Color.Gray, fontSize = 12.sp)
                             } else Unit
@@ -178,7 +183,6 @@ private fun ArmDriveQuiz() {
                         Card(colors = CardDefaults.cardColors(containerColor = if (correct) Color(0xFFE4F5EC) else Color(0xFFFFEAEA))) {
                             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(if (correct) "ՃԻՇՏ ՊԱՏԱՍԽԱՆ" else "ՍԽԱԼ ՊԱՏԱՍԽԱՆ", color = if (correct) Color(0xFF087F65) else Color(0xFFB3261E), fontWeight = FontWeight.ExtraBold)
-                                RoadAnimation(correct = correct)
                                 Text(if (correct) "Ապրե՛ս։ Ճիշտ տարբերակն ընտրեցիր։" else "Սխալ տարբերակ։ Դիտիր վտանգավոր ընթացքը և ճիշտ լուծումը։")
                                 Text("Պաշտոնական ճիշտ պատասխան՝ ${q.correct + 1}", fontWeight = FontWeight.Bold)
                             }
@@ -212,38 +216,64 @@ private fun ArmDriveQuiz() {
 }
 
 @Composable
-private fun RoadAnimation(correct: Boolean) {
-    val progress = remember { Animatable(0f) }
-    var recovery by remember { mutableStateOf(false) }
-    LaunchedEffect(correct) {
-        recovery = false
+private fun OfficialDiagramAnimation(questionNumber: Int, correct: Boolean) {
+    val progress = remember(questionNumber, correct) { Animatable(0f) }
+    val color = if (correct) Color(0xFF16A05D) else Color(0xFFE53935)
+    LaunchedEffect(questionNumber, correct) {
         progress.snapTo(0f)
-        progress.animateTo(1f, animationSpec = tween(if (correct) 1500 else 900))
-        if (!correct) {
-            recovery = true
-            progress.snapTo(0f)
-            progress.animateTo(1f, animationSpec = tween(1500))
-        }
+        progress.animateTo(1f, animationSpec = tween(1800))
     }
-    Canvas(Modifier.fillMaxWidth().height(118.dp).background(Color(0xFFEAF0F4), RoundedCornerShape(10.dp))) {
+    Canvas(Modifier.fillMaxSize()) {
+        val p = progress.value
         val w = size.width
         val h = size.height
-        drawRect(Color(0xFF707A83), topLeft = Offset(0f, h * .36f), size = Size(w, h * .30f))
-        for (i in 1..7) {
-            val x = w * i / 8f
-            drawLine(Color.White, Offset(x, h * .49f), Offset(x + 18f, h * .49f), 4f)
-        }
-        val p = progress.value
-        val y1 = h * .25f + (h * .28f * p)
-        val y2 = h * .75f - (h * .28f * p)
-        val firstColor = if (!correct && !recovery && p < .65f) Color(0xFFE53935) else Color(0xFF16865D)
-        drawRoundRect(firstColor, Offset(w * (.12f + .50f*p), y1), Size(40f, 22f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(6f))
-        drawRoundRect(Color(0xFF1769AA), Offset(w * (.78f - .48f*p), y2), Size(40f, 22f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(6f))
-        if (!correct && !recovery && p < .65f) {
-            drawLine(Color.Red, Offset(w*.47f,h*.34f), Offset(w*.55f,h*.66f), 7f)
-            drawLine(Color.Red, Offset(w*.55f,h*.34f), Offset(w*.47f,h*.66f), 7f)
-        } else {
-            drawCircle(Color(0xFF18A66A), radius = 12f, center = Offset(w*.91f,h*.18f))
+        fun point(x: Float, y: Float) = Offset(w * x, h * y)
+        when (questionNumber) {
+            1 -> {
+                // The correct road sign is the third sign in the original test image.
+                val center = point(0.84f, 0.43f)
+                drawCircle(color.copy(alpha = 0.25f + 0.35f * p), 34f + 7f * p, center)
+                drawCircle(color, 34f + 7f * p, center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 5f))
+                if (!correct) {
+                    drawLine(Color.Red, point(0.76f, 0.30f), point(0.92f, 0.56f), 6f)
+                    drawLine(Color.Red, point(0.92f, 0.30f), point(0.76f, 0.56f), 6f)
+                }
+            }
+            2, 7 -> {
+                // Moving trajectory is drawn directly over the bus/intersection in the source illustration.
+                val path = androidx.compose.ui.graphics.Path().apply {
+                    if (questionNumber == 2) {
+                        moveTo(w * 0.52f, h * 0.74f)
+                        cubicTo(w * 0.55f, h * 0.58f, w * 0.62f, h * 0.42f, w * 0.70f, h * 0.30f)
+                    } else {
+                        moveTo(w * 0.50f, h * 0.88f)
+                        cubicTo(w * 0.53f, h * 0.67f, w * 0.58f, h * 0.46f, w * 0.70f, h * 0.28f)
+                    }
+                }
+                val endX = if (questionNumber == 2) 0.70f else 0.70f
+                val endY = if (questionNumber == 2) 0.30f else 0.28f
+                drawPath(path, color.copy(alpha = 0.9f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 7f * p.coerceAtLeast(0.15f), cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                if (!correct) {
+                    drawLine(Color.Red, point(endX - 0.07f, endY - 0.06f), point(endX + 0.07f, endY + 0.06f), 8f)
+                    drawLine(Color.Red, point(endX + 0.07f, endY - 0.06f), point(endX - 0.07f, endY + 0.06f), 8f)
+                } else {
+                    drawCircle(color, 12f + 5f * p, point(endX, endY))
+                }
+            }
+            3 -> {
+                // Follow the A-marked right-side lane shown in question 3.
+                val path = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(w * 0.73f, h * 0.18f)
+                    cubicTo(w * 0.72f, h * 0.42f, w * 0.64f, h * 0.57f, w * 0.55f, h * 0.78f)
+                }
+                drawPath(path, color, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 8f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                val tip = point(0.55f, 0.78f)
+                drawCircle(color, 11f + 5f * p, tip)
+                if (!correct) {
+                    drawLine(Color.Red, point(0.48f, 0.69f), point(0.62f, 0.83f), 7f)
+                    drawLine(Color.Red, point(0.62f, 0.69f), point(0.48f, 0.83f), 7f)
+                }
+            }
         }
     }
 }
