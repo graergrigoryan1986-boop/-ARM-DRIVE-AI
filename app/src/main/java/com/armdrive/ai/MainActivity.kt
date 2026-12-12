@@ -1,15 +1,35 @@
 package com.armdrive.ai
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.speech.tts.TextToSpeech
+import android.util.Size as AndroidSize
+import android.view.ViewGroup
 import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageAnalysis
+import androidx.camera.core.ImageProxy
+import androidx.camera.core.Preview
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.label.ImageLabeler
+import com.google.mlkit.vision.label.ImageLabeling
+import com.google.mlkit.vision.label.defaults.ImageLabelerOptions
 import androidx.activity.compose.setContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -29,6 +49,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.sp
 import java.io.File
+import java.util.Locale
+import java.util.concurrent.Executors
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.concurrent.thread
@@ -70,6 +92,7 @@ private fun ArmDriveQuiz() {
     var rightCount by remember { mutableIntStateOf(0) }
     var answered by remember { mutableIntStateOf(0) }
     var showResult by remember { mutableStateOf(false) }
+    var showAssistant by remember { mutableStateOf(false) }
     var pageImages by remember { mutableStateOf<Map<Int, Bitmap>>(emptyMap()) }
     var imageStatus by remember { mutableStateOf("Բեռնում ենք պաշտոնական նկարները…") }
 
@@ -118,6 +141,11 @@ private fun ArmDriveQuiz() {
         }
     }
 
+    if (showAssistant) {
+        DriverAssistantScreen(onBack = { showAssistant = false })
+        return
+    }
+
     val q = questions[index]
     MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF1557A0), secondary = Color(0xFF087F65))) {
         Scaffold(containerColor = Color(0xFFF2F5F9), topBar = {
@@ -131,6 +159,11 @@ private fun ArmDriveQuiz() {
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                item {
+                    OutlinedButton(onClick = { showAssistant = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text("🎙 AI ձայնային վարորդի օգնական • LIVE տեսախցիկ")
+                    }
+                }
                 item {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("Հարց ${index + 1} / 10", fontWeight = FontWeight.Bold, fontSize = 17.sp)
@@ -227,6 +260,188 @@ private fun ArmDriveQuiz() {
             }
         }
     }
+}
+
+
+@Composable
+private fun DriverAssistantScreen(onBack: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var cameraGranted by remember {
+        mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { cameraGranted = it }
+    var live by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("Տեսախցիկը դեռ միացված չէ։") }
+    var lastDetection by remember { mutableStateOf("Սպասում է ճանաչման…") }
+    var voiceEnabled by remember { mutableStateOf(true) }
+    val labeler = remember { ImageLabeling.getClient(ImageLabelerOptions.DEFAULT_OPTIONS) }
+    val tts = remember {
+        TextToSpeech(context) { }
+    }
+    var lastSpoken by remember { mutableStateOf("") }
+    var lastSpokenAt by remember { mutableLongStateOf(0L) }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            tts.stop()
+            tts.shutdown()
+            labeler.close()
+        }
+    }
+
+    MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF1557A0))) {
+        Scaffold(topBar = {
+            Column(Modifier.fillMaxWidth().background(Color(0xFF12365A)).padding(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("‹", color = Color.White, fontSize = 30.sp, modifier = Modifier.clickable { onBack() }.padding(end = 14.dp))
+                    Column {
+                        Text("AI VOICE DRIVER", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("Live Camera • ARM DRIVE AI", color = Color(0xFFD8E8F7), fontSize = 12.sp)
+                    }
+                }
+            }
+        }) { padding ->
+            LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                item {
+                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF3D6))) {
+                        Text("ՓՈՐՁՆԱԿԱՆ ՌԵԺԻՄ․ սա դեռ վարորդական անվտանգության համակարգ չէ։ Փորձարկիր միայն կանգնած մեքենայում։ Մի վստահիր դրան երթևեկության որոշումներ կայացնելիս։", Modifier.padding(14.dp), color = Color(0xFF674600), fontWeight = FontWeight.SemiBold)
+                    }
+                }
+                item {
+                    Card(colors = CardDefaults.cardColors(containerColor = Color.Black)) {
+                        if (cameraGranted && live) {
+                            LiveRoadCamera(
+                                lifecycleOwner = lifecycleOwner,
+                                labeler = labeler,
+                                onStatus = { status = it },
+                                onLabels = { labels ->
+                                    if (labels.isNotEmpty()) {
+                                        lastDetection = labels.joinToString(" • ")
+                                        val candidate = labels.first()
+                                        val now = System.currentTimeMillis()
+                                        if (voiceEnabled && (candidate != lastSpoken || now - lastSpokenAt > 8000L)) {
+                                            val spoken = when (candidate) {
+                                                "Մեքենայի հնարավոր պատկեր" -> "Ուշադրություն։ Տեսախցիկը հնարավոր մեքենա է նկատել։"
+                                                "Մարդու հնարավոր պատկեր" -> "Ուշադրություն։ Հնարավոր է մարդ կամ հետիոտն։"
+                                                "Լուսացույցի հնարավոր պատկեր" -> "Առջևում հնարավոր լուսացույց է։ Հետևեք ճանապարհային ազդանշանին։"
+                                                "Ավտոբուսի հնարավոր պատկեր" -> "Տեսախցիկը հնարավոր ավտոբուս է նկատել։"
+                                                else -> "Ուշադրություն։ Ճանապարհային հնարավոր օբյեկտ է նկատվել։"
+                                            }
+                                            val lang = tts.setLanguage(Locale("hy", "AM"))
+                                            if (lang >= TextToSpeech.LANG_AVAILABLE) tts.speak(spoken, TextToSpeech.QUEUE_FLUSH, null, "armdrive-warning")
+                                            lastSpoken = candidate
+                                            lastSpokenAt = now
+                                        }
+                                    }
+                                }
+                            )
+                        } else {
+                            Box(Modifier.fillMaxWidth().height(230.dp), contentAlignment = Alignment.Center) {
+                                Text(if (!cameraGranted) "Տեսախցիկի թույլտվություն է անհրաժեշտ" else "Սեղմիր «Սկսել Live դիտարկումը»", color = Color.White)
+                            }
+                        }
+                    }
+                }
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        Button(onClick = {
+                            if (!cameraGranted) permissionLauncher.launch(Manifest.permission.CAMERA)
+                            else {
+                                live = !live
+                                status = if (!live) "Live դիտարկումը միացված է…" else "Դիտարկումը դադարեցված է։"
+                            }
+                        }, modifier = Modifier.weight(1f)) { Text(if (live) "Դադարեցնել" else "Սկսել Live դիտարկումը") }
+                        OutlinedButton(onClick = { voiceEnabled = !voiceEnabled }, modifier = Modifier.weight(1f)) {
+                            Text(if (voiceEnabled) "Ձայնը՝ միացված" else "Ձայնը՝ անջատված")
+                        }
+                    }
+                }
+                item {
+                    Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("AI-ի վիճակը", fontWeight = FontWeight.Bold, color = Color(0xFF12365A))
+                            Text(status, color = Color.DarkGray)
+                            Text("Վերջին ճանաչումը՝ $lastDetection", color = Color(0xFF1557A0))
+                            Text("Լեզու՝ հայերեն (եթե հեռախոսի TTS շարժիչը աջակցում է)", fontSize = 12.sp, color = Color.Gray)
+                        }
+                    }
+                }
+                item {
+                    Text("Այս առաջին MVP-ն օգտագործում է ընդհանուր պատկերների պիտակավորում։ Այն կարող է մոտավոր ճանաչել մեքենայի, մարդու, ավտոբուսի կամ լուսացույցի նման պատկերներ, բայց դեռ չի չափում հեռավորությունը, չի հաշվում մեքենաները և չի որոշում լուսացույցի կարմիր/կանաչ վիճակը։", color = Color.Gray, fontSize = 12.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LiveRoadCamera(
+    lifecycleOwner: androidx.lifecycle.LifecycleOwner,
+    labeler: ImageLabeler,
+    onStatus: (String) -> Unit,
+    onLabels: (List<String>) -> Unit
+) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val executor = remember { Executors.newSingleThreadExecutor() }
+    AndroidView(
+        modifier = Modifier.fillMaxWidth().height(260.dp),
+        factory = { ctx ->
+            val previewView = PreviewView(ctx).apply {
+                layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+                scaleType = PreviewView.ScaleType.FILL_CENTER
+            }
+            val future = ProcessCameraProvider.getInstance(ctx)
+            future.addListener({
+                try {
+                    val provider = future.get()
+                    val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
+                    val analysis = ImageAnalysis.Builder()
+                        .setTargetResolution(AndroidSize(640, 480))
+                        .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                        .build()
+                    var lastFrame = 0L
+                    analysis.setAnalyzer(executor) { proxy ->
+                        val now = System.currentTimeMillis()
+                        if (now - lastFrame < 1200L) proxy.close()
+                        else {
+                            lastFrame = now
+                            analyzeRoadFrame(proxy, labeler, onStatus, onLabels)
+                        }
+                    }
+                    provider.unbindAll()
+                    provider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
+                    onStatus("Live տեսախցիկը աշխատում է։")
+                } catch (e: Exception) {
+                    onStatus("Տեսախցիկի միացման սխալ․ ${e.localizedMessage ?: "անհայտ սխալ"}")
+                }
+            }, ContextCompat.getMainExecutor(ctx))
+            previewView
+        }
+    )
+    DisposableEffect(Unit) { onDispose { executor.shutdown() } }
+}
+
+private fun analyzeRoadFrame(proxy: ImageProxy, labeler: ImageLabeler, onStatus: (String) -> Unit, onLabels: (List<String>) -> Unit) {
+    val mediaImage = proxy.image
+    if (mediaImage == null) { proxy.close(); return }
+    val input = InputImage.fromMediaImage(mediaImage, proxy.imageInfo.rotationDegrees)
+    labeler.process(input)
+        .addOnSuccessListener { labels ->
+            val detected = labels.filter { it.confidence >= 0.72f }.mapNotNull { label ->
+                when (label.text.lowercase(Locale.ROOT)) {
+                    "car", "vehicle", "automobile", "sports car" -> "Մեքենայի հնարավոր պատկեր"
+                    "bus", "minibus" -> "Ավտոբուսի հնարավոր պատկեր"
+                    "person", "human", "pedestrian" -> "Մարդու հնարավոր պատկեր"
+                    "traffic light" -> "Լուսացույցի հնարավոր պատկեր"
+                    else -> null
+                }
+            }.distinct()
+            onStatus(if (detected.isEmpty()) "Կադրի վերլուծությունը կատարված է․ վստահելի օբյեկտ չի ճանաչվել։" else "AI-ն ճանաչել է հնարավոր օբյեկտներ։")
+            if (detected.isNotEmpty()) onLabels(detected)
+        }
+        .addOnFailureListener { e -> onStatus("AI վերլուծության սխալ․ ${e.localizedMessage ?: "անհայտ սխալ"}") }
+        .addOnCompleteListener { proxy.close() }
 }
 
 private fun makeBusSprite(source: Bitmap): Bitmap {
