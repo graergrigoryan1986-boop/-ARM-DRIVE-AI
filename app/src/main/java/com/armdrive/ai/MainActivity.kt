@@ -275,9 +275,22 @@ private fun DriverAssistantScreen(onBack: () -> Unit) {
     var status by remember { mutableStateOf("Տեսախցիկը դեռ միացված չէ։") }
     var lastDetection by remember { mutableStateOf("Սպասում է ճանաչման…") }
     var voiceEnabled by remember { mutableStateOf(true) }
+    var ttsReady by remember { mutableStateOf(false) }
+    var ttsStatus by remember { mutableStateOf("Инициализация русского голоса…") }
     val labeler = remember { ImageLabeling.getClient(ImageLabelerOptions.DEFAULT_OPTIONS) }
     val tts = remember {
-        TextToSpeech(context) { }
+        TextToSpeech(context) { result ->
+            if (result == TextToSpeech.SUCCESS) {
+                val languageResult = tts.setLanguage(Locale("ru", "RU"))
+                tts.setSpeechRate(0.95f)
+                ttsReady = languageResult != TextToSpeech.LANG_MISSING_DATA &&
+                    languageResult != TextToSpeech.LANG_NOT_SUPPORTED
+                ttsStatus = if (ttsReady) "Русский голос готов" else "Русский голос не установлен. Установите русский TTS в настройках Android."
+            } else {
+                ttsReady = false
+                ttsStatus = "Не удалось запустить голосовой движок Android."
+            }
+        }
     }
     var lastSpoken by remember { mutableStateOf("") }
     var lastSpokenAt by remember { mutableLongStateOf(0L) }
@@ -318,20 +331,24 @@ private fun DriverAssistantScreen(onBack: () -> Unit) {
                                 onLabels = { labels ->
                                     if (labels.isNotEmpty()) {
                                         lastDetection = labels.joinToString(" • ")
-                                        val candidate = labels.first()
                                         val now = System.currentTimeMillis()
-                                        if (voiceEnabled && (candidate != lastSpoken || now - lastSpokenAt > 8000L)) {
-                                            val spoken = when (candidate) {
-                                                "Մեքենայի հնարավոր պատկեր" -> "Ուշադրություն։ Տեսախցիկը հնարավոր մեքենա է նկատել։"
-                                                "Մարդու հնարավոր պատկեր" -> "Ուշադրություն։ Հնարավոր է մարդ կամ հետիոտն։"
-                                                "Լուսացույցի հնարավոր պատկեր" -> "Առջևում հնարավոր լուսացույց է։ Հետևեք ճանապարհային ազդանշանին։"
-                                                "Ավտոբուսի հնարավոր պատկեր" -> "Տեսախցիկը հնարավոր ավտոբուս է նկատել։"
-                                                else -> "Ուշադրություն։ Ճանապարհային հնարավոր օբյեկտ է նկատվել։"
+                                        val candidate = labels.joinToString("|")
+                                        if (voiceEnabled && ttsReady &&
+                                            (candidate != lastSpoken || now - lastSpokenAt > 7000L)) {
+                                            val spoken = labels.mapNotNull { label ->
+                                                when (label) {
+                                                    "Մեքենայի հնարավոր պատկեր" -> "Впереди автомобиль."
+                                                    "Մարդու հնարավոր պատկեր" -> "Впереди возможно находится пешеход."
+                                                    "Լուսացույցի հնարավոր պատկեր" -> "Впереди светофор. Следите за сигналами светофора."
+                                                    "Ավտոբուսի հնարավոր պատկեր" -> "Впереди автобус."
+                                                    else -> null
+                                                }
+                                            }.distinct().joinToString(" ")
+                                            if (spoken.isNotBlank()) {
+                                                tts.speak(spoken, TextToSpeech.QUEUE_FLUSH, null, "armdrive-road-warning")
+                                                lastSpoken = candidate
+                                                lastSpokenAt = now
                                             }
-                                            val lang = tts.setLanguage(Locale("hy", "AM"))
-                                            if (lang >= TextToSpeech.LANG_AVAILABLE) tts.speak(spoken, TextToSpeech.QUEUE_FLUSH, null, "armdrive-warning")
-                                            lastSpoken = candidate
-                                            lastSpokenAt = now
                                         }
                                     }
                                 }
@@ -353,8 +370,24 @@ private fun DriverAssistantScreen(onBack: () -> Unit) {
                             }
                         }, modifier = Modifier.weight(1f)) { Text(if (live) "Դադարեցնել" else "Սկսել Live դիտարկումը") }
                         OutlinedButton(onClick = { voiceEnabled = !voiceEnabled }, modifier = Modifier.weight(1f)) {
-                            Text(if (voiceEnabled) "Ձայնը՝ միացված" else "Ձայնը՝ անջատված")
+                            Text(if (voiceEnabled) "Голос: ВКЛ" else "Голос: ВЫКЛ")
                         }
+                    }
+                }
+                item {
+                    Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Голосовое оповещение", fontWeight = FontWeight.Bold)
+                            Text(ttsStatus, color = if (ttsReady) Color(0xFF087F65) else Color(0xFFB3261E), fontSize = 13.sp)
+                            OutlinedButton(
+                                onClick = {
+                                    if (ttsReady) tts.speak("Проверка голосового оповещения. Впереди автомобиль. Впереди автобус. Впереди светофор.", TextToSpeech.QUEUE_FLUSH, null, "armdrive-voice-test")
+                                },
+                                enabled = ttsReady,
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("Проверить русский голос") }
+                        }
+                    }
                     }
                 }
                 item {
@@ -363,7 +396,7 @@ private fun DriverAssistantScreen(onBack: () -> Unit) {
                             Text("AI-ի վիճակը", fontWeight = FontWeight.Bold, color = Color(0xFF12365A))
                             Text(status, color = Color.DarkGray)
                             Text("Վերջին ճանաչումը՝ $lastDetection", color = Color(0xFF1557A0))
-                            Text("Լեզու՝ հայերեն (եթե հեռախոսի TTS շարժիչը աջակցում է)", fontSize = 12.sp, color = Color.Gray)
+                            Text("Язык голосовых предупреждений: русский.", fontSize = 12.sp, color = Color.Gray)
                         }
                     }
                 }
