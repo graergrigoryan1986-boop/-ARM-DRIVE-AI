@@ -1,28 +1,19 @@
 # ARM DRIVE AI
 
-Android application for learning Armenian road traffic rules, practicing driving-exam questions, and training with interactive road situations.
+Android MVP for learning road traffic rules and practising driving situations in Armenia.
 
-## Planned MVP
+## MVP 0.1.0
+- Kotlin + Jetpack Compose
+- Armenian, Russian and English interface
+- Licence category selector: A, B, C, D, BE, CE, DE, AM
+- Traffic-rules learning section
+- Interactive sample quiz with answer feedback and simple score tracking
+- 2D intersection sketch
 
-- Armenian, Russian, and English interface
-- Support for all driving licence categories
-- Road-sign and traffic-rule learning modules
-- Practice tests with answer explanations
-- 2D road-situation training
-- Progress tracking
+## Run
+1. Open this repository root in Android Studio with JDK 17.
+2. Install Android SDK Platform 35 if prompted.
+3. Sync Gradle and run the app on an emulator or Android device.
 
-## Technology direction
-
-- Kotlin
-- Jetpack Compose
-- Room for local progress and content
-- 2D scenarios in Compose Canvas
-- Optional 3D training module in a later phase
-
-## Important content note
-
-Traffic-rule explanations and exam questions must be checked against current official Armenian legal sources before being presented as authoritative. Sample questions are educational placeholders until verified.
-
-## Project status
-
-Repository initialized. MVP implementation and build verification are next.
+## Content status
+The included quiz is an illustrative sample, not an official Armenian exam question. Legal explanations, signs and the full question bank must be checked against current official Armenian sources before release. 3D scenarios, saved progress, expanded categories and AI explanations are planned for later iterations.
