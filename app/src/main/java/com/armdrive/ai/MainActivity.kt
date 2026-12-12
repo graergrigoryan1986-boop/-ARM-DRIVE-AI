@@ -249,11 +249,23 @@ private fun OfficialDiagramAnimation(questionNumber: Int, correct: Boolean, sour
     if (questionNumber != 7) return
 
     val progress = remember(questionNumber, correct) { Animatable(0f) }
+    var showingCorrection by remember(questionNumber, correct) { mutableStateOf(false) }
     val busSprite = remember(sourceBitmap, questionNumber) { makeBusSprite(sourceBitmap) }
 
     LaunchedEffect(questionNumber, correct) {
         progress.snapTo(0f)
-        progress.animateTo(1f, animationSpec = tween(durationMillis = 3200))
+        showingCorrection = false
+        if (correct) {
+            progress.animateTo(1f, animationSpec = tween(durationMillis = 2600))
+        } else {
+            // First demonstrate the unsafe maneuver and its consequence.
+            progress.animateTo(1f, animationSpec = tween(durationMillis = 2600))
+            kotlinx.coroutines.delay(700)
+            // Then replay the bus along the safe, correct maneuver.
+            progress.snapTo(0f)
+            showingCorrection = true
+            progress.animateTo(1f, animationSpec = tween(durationMillis = 2600))
+        }
     }
 
     Canvas(Modifier.fillMaxSize()) {
@@ -262,19 +274,17 @@ private fun OfficialDiagramAnimation(questionNumber: Int, correct: Boolean, sour
         val h = size.height
         fun xy(x: Float, y: Float) = Offset(w * x, h * y)
 
-        // Cover only the bus's original resting position, then redraw the same
-        // bus sprite so the surrounding official road/traffic illustration stays.
+        // Redraw the extracted original bus sprite over its resting position.
         drawRect(
             color = Color(0xFFF1F1F1),
             topLeft = xy(0.235f, 0.49f),
             size = Size(w * 0.44f, h * 0.51f)
         )
 
-        // Ease the bus forward on the road. A correct answer stops before the
-        // junction; an incorrect answer carries it into the conflict area.
         val eased = p * p * (3f - 2f * p)
-        val distance = if (correct) 0.045f else 0.315f
-        val x = w * (0.235f + (if (correct) 0.0f else 0.015f * eased))
+        val safeRun = correct || showingCorrection
+        val distance = if (safeRun) 0.045f else 0.315f
+        val x = w * (0.235f + (if (safeRun) 0.0f else 0.015f * eased))
         val y = h * (0.49f - distance * eased)
         val spriteW = w * 0.43f
         val spriteH = h * 0.49f
@@ -285,9 +295,8 @@ private fun OfficialDiagramAnimation(questionNumber: Int, correct: Boolean, sour
             dstSize = IntSize(spriteW.toInt(), spriteH.toInt())
         )
 
-        // A brief impact pulse appears only after the wrong maneuver reaches
-        // the junction; no red X, arrows, or static route overlays are used.
-        if (!correct && p > 0.78f) {
+        // Show the impact only during the unsafe first pass, not during correction.
+        if (!correct && !showingCorrection && p > 0.78f) {
             val impactProgress = ((p - 0.78f) / 0.22f).coerceIn(0f, 1f)
             val center = xy(0.61f, 0.25f)
             val radius = 10f + 28f * impactProgress
