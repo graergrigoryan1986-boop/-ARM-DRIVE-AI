@@ -4,6 +4,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -11,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -64,11 +67,16 @@ private enum class Lang { HY, RU, EN }
      when(screen){
       Screen.RULES->item{Panel(tr("Ուսումնական բաժին","Учебный раздел","Learning section"),tr("Ճանապարհային նշաններ • գծանշումներ • խաչմերուկներ • առավելության իրավունք • կանգառ և կայանում","Дорожные знаки • разметка • перекрёстки • преимущество • остановка и стоянка","Road signs • markings • intersections • right of way • stopping and parking"),tr("Բովանդակությունը կհամալրվի ՀՀ գործող պաշտոնական աղբյուրներով ստուգումից հետո։","Материалы будут добавлены после проверки по официальным источникам РА.","Content will be added after verification against official Armenian sources."))}
       Screen.TEST->item{
-       Panel(tr("Ուսումնական օրինակ","Учебный пример","Learning sample"),tr("Ինչպե՞ս պետք է վարվի վարորդը խաչմերուկին մոտենալիս։","Как действовать при приближении к перекрёстку?","What should a driver do when approaching an intersection?"),"Կարգ՝ $category")
-       val opts=listOf(tr("Նվազեցնել արագությունը և գնահատել իրավիճակը","Снизить скорость и оценить ситуацию","Slow down and assess the situation"),tr("Արագացնել՝ առաջինն անցնելու համար","Ускориться, чтобы проехать первым","Speed up to pass first"),tr("Անտեսել նշանները","Игнорировать знаки","Ignore road signs"))
+       Panel(tr("Նկարով հարց • Խաչմերուկ","Вопрос с рисунком • Перекрёсток","Picture question • Intersection"),tr("Ո՞ր մեքենան պետք է անցնի առաջինը։ Կապույտը գլխավոր ճանապարհով է, կարմիրը՝ երկրորդական ճանապարհից։","Какой автомобиль должен проехать первым? Синий едет по главной дороге, красный — со второстепенной.","Which car should go first? Blue is on the main road; red is entering from the side road."),"Կարգ՝ $category")
+       IntersectionQuestion(selected)
+       val opts=listOf(tr("Կապույտ մեքենան (A)","Синий автомобиль (A)","Blue car (A)"),tr("Կարմիր մեքենան (B)","Красный автомобиль (B)","Red car (B)"),tr("Ով ավելի արագ մոտենա","Кто подъедет быстрее","Whichever arrives faster"))
        opts.forEachIndexed{i,s->Card(Modifier.fillMaxWidth().padding(vertical=4.dp).clickable{if(selected==null){selected=i;total++;if(i==0)correct++}},colors=CardDefaults.cardColors(containerColor=if(selected==i)Color(0xFFDCEFE8) else Color.White)){Text(listOf("A. ","B. ","C. ")[i]+s,Modifier.padding(15.dp))}}
-       if(selected!=null){Text(if(selected==0)tr("Ճիշտ է։","Верно!","Correct!") else tr("Սխալ պատասխան։","Неверно.","Incorrect."),fontWeight=FontWeight.Bold,color=if(selected==0)Color(0xFF087A55) else Color.Red);Text(tr("Միշտ հետևիր նշաններին, գծանշումներին և մյուս մասնակիցներին։","Всегда учитывай знаки, разметку и других участников.","Always observe signs, markings and other road users."));Button(onClick={selected=null}){Text(tr("Հաջորդ հարցը","Следующий вопрос","Next question"))}}
-       Text(tr("Սա ուսումնական օրինակ է, ոչ պաշտոնական քննական հարց։","Это учебный пример, не официальный экзаменационный вопрос.","This is a learning example, not an official exam question."),fontSize=11.sp,color=Color.Gray)
+       if(selected!=null){
+        Text(if(selected==0)tr("Ճիշտ պատասխան։ Սկզբում անցնում է կապույտ մեքենան։","Правильный ответ. Сначала проезжает синий автомобиль.","Correct. The blue car goes first." ) else tr("Սխալ պատասխան։ Տես՝ ինչ վտանգավոր իրավիճակ կարող է առաջանալ, ապա՝ ճիշտ հերթականությունը։","Неверно. Сначала показана опасная ситуация, затем правильная очередность.","Incorrect. First see the unsafe situation, then the correct order."),fontWeight=FontWeight.Bold,color=if(selected==0)Color(0xFF087A55) else Color.Red)
+        Text(tr("Պատճառը՝ կապույտ մեքենան գլխավոր ճանապարհով է, իսկ կարմիրը պետք է զիջի ճանապարհը։","Причина: синий автомобиль движется по главной дороге, красный обязан уступить.","Reason: the blue car is on the main road; the red car must yield." ))
+        Button(onClick={selected=null}){Text(tr("Հաջորդ հարցը","Следующий вопрос","Next question"))}
+       }
+       Text(tr("Ուսումնական օրինակ է․ ճանապարհային նշաններն ու իրական իրավիճակը միշտ պետք է ստուգել։ Սա պաշտոնական քննական հարց չէ։","Учебный пример. Всегда проверяй реальные знаки и ситуацию. Это не официальный экзаменационный вопрос.","Learning example only. Always check actual signs and conditions. Not an official exam question."),fontSize=11.sp,color=Color.Gray)
       }
       Screen.SCENE->item{Panel(tr("Խաչմերուկի սխեմա","Схема перекрёстка","Intersection sketch"),tr("Դիտիր ճանապարհային միջավայրը։","Изучи дорожную обстановку.","Observe the road environment."),tr("Վարժության նպատակ՝ նկատել երթևեկության մասնակիցներին և գնահատել իրավիճակը։","Цель — заметить участников движения и оценить ситуацию.","Goal: identify road users and assess the situation."));Intersection()}
       Screen.PROGRESS->item{Panel(tr("Արդյունքներ","Результаты","Results"),"$correct / $total",tr("Ընտրված կարգ՝ $category","Выбранная категория: $category","Selected category: $category"))}
@@ -88,7 +96,36 @@ private enum class Lang { HY, RU, EN }
 @Composable private fun Panel(title:String,body:String,note:String){
  Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(16.dp),colors=CardDefaults.cardColors(containerColor=Color.White)){Column(Modifier.padding(17.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){Text(title,color=Color(0xFF1456A0),fontWeight=FontWeight.Bold);Text(body,fontSize=18.sp,fontWeight=FontWeight.SemiBold);Text(note,fontSize=12.sp,color=Color.Gray)}}
 }
-@Composable private fun Intersection(){
+
+@Composable private fun IntersectionQuestion(selected:Int?){
+ val progress= remember { Animatable(0f) }
+ LaunchedEffect(selected){
+  progress.snapTo(0f)
+  if(selected!=null) progress.animateTo(1f, animationSpec=tween(durationMillis=2600))
+ }
+ Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+  Canvas(Modifier.fillMaxWidth().height(250.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFFE5F0E7))){
+   val w=size.width; val h=size.height; val road=Color(0xFF555B63); val p=progress.value
+   drawRect(road,Offset(w*.36f,0f),Size(w*.28f,h))
+   drawRect(road,Offset(0f,h*.36f),Size(w,h*.28f))
+   for(i in 0..5){val y=i*h/6f;drawLine(Color.White,Offset(w*.5f,y),Offset(w*.5f,y+13),3f);val x=i*w/6f;drawLine(Color.White,Offset(x,h*.5f),Offset(x+13,h*.5f),3f)}
+   // A: main-road blue car; B: side-road red car.
+   val blueY=if(selected==null) h*.76f else if(selected==0) h*(.76f-.58f*(p.coerceIn(0f,.5f)*2)) else h*(.76f-.58f*((p-.5f).coerceIn(0f,.5f)*2))
+   val redX=if(selected==null) w*.12f else if(selected==0) w*(.12f+.72f*((p-.5f).coerceIn(0f,.5f)*2)) else w*(.12f+.72f*(p.coerceIn(0f,.5f)*2))
+   drawRoundRect(Color(0xFF1976D2),Offset(w*.425f,blueY),Size(w*.15f,h*.12f),androidx.compose.ui.geometry.CornerRadius(12f))
+   drawRoundRect(Color(0xFFE53935),Offset(redX,h*.425f),Size(w*.15f,h*.15f),androidx.compose.ui.geometry.CornerRadius(12f))
+   // Yield sign on the side-road approach.
+   val sx=w*.22f; val sy=h*.28f
+   drawCircle(Color.White,18f,Offset(sx,sy));drawCircle(Color(0xFFE53935),14f,Offset(sx,sy))
+  }
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){
+   Text("🟦 A • "+if(selected==null)"Գլխավոր ճանապարհ" else "Կապույտ մեքենա",fontSize=12.sp,color=Color(0xFF1456A0),fontWeight=FontWeight.Bold)
+   Text("🟥 B • Երկրորդական",fontSize=12.sp,color=Color(0xFFE53935),fontWeight=FontWeight.Bold)
+  }
+  if(selected!=null) Text(if(selected==0)"Ճիշտ հերթականություն՝ A → B" else "Սխալ՝ B-ն չի զիջում։ Ճիշտ հերթականություն՝ A → B",fontSize=13.sp,fontWeight=FontWeight.Bold)
+ }
+}
+\n@Composable private fun Intersection(){
  Canvas(Modifier.fillMaxWidth().height(220.dp).background(Color(0xFFE5F0E7),RoundedCornerShape(16.dp))){
   val road=Color(0xFF555B63)
   drawRect(road,Offset(size.width*.38f,0f),Size(size.width*.24f,size.height))
