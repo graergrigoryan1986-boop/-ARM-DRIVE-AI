@@ -70,14 +70,6 @@ private fun ArmDriveQuiz() {
     var pageImages by remember { mutableStateOf<Map<Int, Bitmap>>(emptyMap()) }
     var imageStatus by remember { mutableStateOf("Բեռնում ենք պաշտոնական նկարները…") }
 
-    LaunchedEffect(Unit) {
-        thread {
-            try {
-                val file = File(androidx.compose.ui.platform.LocalContext.current.filesDir, "official-dt-group1.pdf")
-            } catch (_: Exception) { }
-        }
-    }
-
     val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(context) {
         thread {
