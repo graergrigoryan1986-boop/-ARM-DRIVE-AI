@@ -389,7 +389,6 @@ private fun DriverAssistantScreen(onBack: () -> Unit) {
                             ) { Text("Проверить русский голос") }
                         }
                     }
-                    }
                 }
                 item {
                     Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
