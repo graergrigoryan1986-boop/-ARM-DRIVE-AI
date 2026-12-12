@@ -13,6 +13,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.camera.core.CameraControl
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
@@ -295,6 +296,9 @@ private fun DriverAssistantScreen(onBack: () -> Unit) {
     }
     var lastSpoken by remember { mutableStateOf("") }
     var lastSpokenAt by remember { mutableLongStateOf(0L) }
+    var cameraControl by remember { mutableStateOf<CameraControl?>(null) }
+    var zoomRatio by remember { mutableFloatStateOf(1f) }
+    var maxZoomRatio by remember { mutableFloatStateOf(1f) }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -329,6 +333,11 @@ private fun DriverAssistantScreen(onBack: () -> Unit) {
                                 lifecycleOwner = lifecycleOwner,
                                 labeler = labeler,
                                 onStatus = { status = it },
+                                onCameraControl = { control, maxZoom ->
+                                    cameraControl = control
+                                    maxZoomRatio = maxZoom.coerceAtLeast(1f)
+                                    zoomRatio = zoomRatio.coerceIn(1f, maxZoomRatio)
+                                },
                                 onLabels = { labels ->
                                     if (labels.isNotEmpty()) {
                                         lastDetection = labels.joinToString(" • ")
@@ -378,6 +387,29 @@ private fun DriverAssistantScreen(onBack: () -> Unit) {
                 item {
                     Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
                         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Увеличение камеры", fontWeight = FontWeight.Bold)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                OutlinedButton(onClick = {
+                                    zoomRatio = (zoomRatio - 0.5f).coerceAtLeast(1f)
+                                    cameraControl?.setZoomRatio(zoomRatio)
+                                }, enabled = live && zoomRatio > 1f) { Text("−") }
+                                Text(String.format(Locale.US, "%.1fx", zoomRatio), fontWeight = FontWeight.Bold)
+                                OutlinedButton(onClick = {
+                                    zoomRatio = (zoomRatio + 0.5f).coerceAtMost(maxZoomRatio)
+                                    cameraControl?.setZoomRatio(zoomRatio)
+                                }, enabled = live && zoomRatio < maxZoomRatio) { Text("+") }
+                            }
+                            Slider(value = zoomRatio, onValueChange = {
+                                zoomRatio = it
+                                cameraControl?.setZoomRatio(it)
+                            }, valueRange = 1f..maxZoomRatio, enabled = live && maxZoomRatio > 1f)
+                            Text("Zoom-ը մեծացնում է պատկերը, բայց ինքնին չի բարձրացնում հեռավոր նշանների ճանաչման ճշգրտությունը։", color = Color.Gray, fontSize = 12.sp)
+                        }
+                    }
+                }
+                item {
+                    Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("Голосовое оповещение", fontWeight = FontWeight.Bold)
                             Text(ttsStatus, color = if (ttsReady) Color(0xFF087F65) else Color(0xFFB3261E), fontSize = 13.sp)
                             OutlinedButton(
@@ -413,6 +445,7 @@ private fun LiveRoadCamera(
     lifecycleOwner: androidx.lifecycle.LifecycleOwner,
     labeler: ImageLabeler,
     onStatus: (String) -> Unit,
+    onCameraControl: (CameraControl, Float) -> Unit,
     onLabels: (List<String>) -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -443,7 +476,9 @@ private fun LiveRoadCamera(
                         }
                     }
                     provider.unbindAll()
-                    provider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
+                    val camera = provider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
+                    val maxZoom = camera.cameraInfo.zoomState.value?.maxZoomRatio ?: 1f
+                    onCameraControl(camera.cameraControl, maxZoom)
                     onStatus("Live տեսախցիկը աշխատում է։")
                 } catch (e: Exception) {
                     onStatus("Տեսախցիկի միացման սխալ․ ${e.localizedMessage ?: "անհայտ սխալ"}")
