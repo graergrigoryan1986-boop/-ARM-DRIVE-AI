@@ -301,23 +301,36 @@ private fun OfficialDiagramAnimation(questionNumber: Int, correct: Boolean, sour
                 drawCircle(Color(0xFFE53935), r * 0.5f, c)
             }
         } else if (questionNumber == 2) {
-            // Q2 correct answer: the bus must not enter the intersection.
-            val start = xy(0.53f, 0.28f)
-            val travel = if (safeRun) 0f else 0.28f * eased
-            val busCenter = Offset(start.x, start.y + h * travel)
-            val busW = w * 0.16f
-            val busH = h * 0.34f
-            drawRoundRect(Color(0xFFFFC928), topLeft = Offset(busCenter.x - busW / 2, busCenter.y - busH / 2), size = Size(busW, busH), cornerRadius = androidx.compose.ui.geometry.CornerRadius(12f))
-            drawRoundRect(Color(0xFF244B68), topLeft = Offset(busCenter.x - busW * 0.34f, busCenter.y - busH * 0.34f), size = Size(busW * 0.68f, busH * 0.28f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(6f))
-            drawRoundRect(Color(0xFF244B68), topLeft = Offset(busCenter.x - busW * 0.34f, busCenter.y + busH * 0.08f), size = Size(busW * 0.68f, busH * 0.16f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(5f))
+            // Q2: animate a clearly visible bus overlay. Wrong answer: enter the junction
+            // dangerously, pause, then replay the safe stop-before-junction maneuver.
+            val stopPoint = xy(0.53f, 0.27f)
+            val travel = if (safeRun) 0f else 0.48f * eased
+            val busCenter = Offset(stopPoint.x, stopPoint.y + h * travel)
+            val busW = w * 0.22f
+            val busH = h * 0.42f
+            val left = busCenter.x - busW / 2f
+            val top = busCenter.y - busH / 2f
+            // Direction-of-travel guide, visible behind the animated bus.
+            drawLine(
+                if (safeRun) Color(0xFF18A875) else Color(0xFFE53935),
+                xy(0.53f, 0.08f), xy(0.53f, 0.88f),
+                strokeWidth = 5f,
+                pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(12f, 10f))
+            )
+            // Yellow bus body, windshield, passenger windows and wheels.
+            drawRoundRect(Color(0xFFFFC928), Offset(left, top), Size(busW, busH), androidx.compose.ui.geometry.CornerRadius(14f))
+            drawRoundRect(Color(0xFF244B68), Offset(left + busW * 0.13f, top + busH * 0.10f), Size(busW * 0.74f, busH * 0.25f), androidx.compose.ui.geometry.CornerRadius(7f))
+            drawRoundRect(Color(0xFF244B68), Offset(left + busW * 0.13f, top + busH * 0.43f), Size(busW * 0.74f, busH * 0.25f), androidx.compose.ui.geometry.CornerRadius(7f))
+            drawRoundRect(Color(0xFF172B42), Offset(left - busW * 0.06f, top + busH * 0.16f), Size(busW * 0.10f, busH * 0.18f), androidx.compose.ui.geometry.CornerRadius(4f))
+            drawRoundRect(Color(0xFF172B42), Offset(left + busW * 0.96f, top + busH * 0.16f), Size(busW * 0.10f, busH * 0.18f), androidx.compose.ui.geometry.CornerRadius(4f))
             if (safeRun) {
-                drawCircle(Color(0xFF18A875).copy(alpha = 0.25f + 0.2f * kotlin.math.sin(p * Math.PI).toFloat()), w * 0.12f, start, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 7f))
-                drawLine(Color(0xFF18A875), xy(0.42f, 0.50f), xy(0.64f, 0.50f), strokeWidth = 6f)
+                drawLine(Color(0xFF18A875), xy(0.39f, 0.50f), xy(0.67f, 0.50f), strokeWidth = 9f)
+                drawCircle(Color(0xFF18A875).copy(alpha = 0.22f + 0.25f * kotlin.math.sin(p * Math.PI).toFloat()), busW * 0.82f, stopPoint, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 8f))
             } else if (p > 0.72f) {
                 val danger = ((p - 0.72f) / 0.28f).coerceIn(0f, 1f)
-                drawCircle(Color(0xFFE53935).copy(alpha = 0.75f), w * (0.08f + 0.04f * danger), busCenter)
-                drawLine(Color.Red, xy(0.43f, 0.62f), xy(0.63f, 0.82f), strokeWidth = 8f)
-                drawLine(Color.Red, xy(0.63f, 0.62f), xy(0.43f, 0.82f), strokeWidth = 8f)
+                drawCircle(Color(0xFFE53935).copy(alpha = 0.70f), busW * (0.55f + 0.30f * danger), busCenter)
+                drawLine(Color.Red, xy(0.40f, 0.62f), xy(0.66f, 0.84f), strokeWidth = 10f)
+                drawLine(Color.Red, xy(0.66f, 0.62f), xy(0.40f, 0.84f), strokeWidth = 10f)
             }
         }
     }
