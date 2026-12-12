@@ -101,7 +101,7 @@ private enum class Lang { HY, RU, EN }
  val progress= remember { Animatable(0f) }
  LaunchedEffect(selected){
   progress.snapTo(0f)
-  if(selected!=null) progress.animateTo(1f, animationSpec=tween(durationMillis=2600))
+  if(selected!=null) progress.animateTo(1f, animationSpec=tween(durationMillis=3200))
  }
  Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
   Canvas(Modifier.fillMaxWidth().height(250.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xFFE5F0E7))){
@@ -109,23 +109,43 @@ private enum class Lang { HY, RU, EN }
    drawRect(road,Offset(w*.36f,0f),Size(w*.28f,h))
    drawRect(road,Offset(0f,h*.36f),Size(w,h*.28f))
    for(i in 0..5){val y=i*h/6f;drawLine(Color.White,Offset(w*.5f,y),Offset(w*.5f,y+13),3f);val x=i*w/6f;drawLine(Color.White,Offset(x,h*.5f),Offset(x+13,h*.5f),3f)}
-   // A: main-road blue car; B: side-road red car.
-   val blueY=if(selected==null) h*.76f else if(selected==0) h*(.76f-.58f*(p.coerceIn(0f,.5f)*2)) else h*(.76f-.58f*((p-.5f).coerceIn(0f,.5f)*2))
-   val redX=if(selected==null) w*.12f else if(selected==0) w*(.12f+.72f*((p-.5f).coerceIn(0f,.5f)*2)) else w*(.12f+.72f*(p.coerceIn(0f,.5f)*2))
+   // Correct: blue passes first, then red. Wrong: both enter together and collide.
+   val blueTravel=when { selected==null -> 0f; selected==0 -> (p*2f).coerceIn(0f,1f); else -> (p*2f).coerceIn(0f,1f) }
+   val redTravel=when { selected==null -> 0f; selected==0 -> ((p-.5f)*2f).coerceIn(0f,1f); else -> (p*2f).coerceIn(0f,1f) }
+   val blueY=h*(.76f-.58f*blueTravel)
+   val redX=w*(.12f+.72f*redTravel)
    drawRoundRect(Color(0xFF1976D2),Offset(w*.425f,blueY),Size(w*.15f,h*.12f),androidx.compose.ui.geometry.CornerRadius(12f))
    drawRoundRect(Color(0xFFE53935),Offset(redX,h*.425f),Size(w*.15f,h*.15f),androidx.compose.ui.geometry.CornerRadius(12f))
-   // Yield sign on the side-road approach.
-   val sx=w*.22f; val sy=h*.28f
-   drawCircle(Color.White,18f,Offset(sx,sy));drawCircle(Color(0xFFE53935),14f,Offset(sx,sy))
+   // Impact flash, sparks and a clear collision marker on the incorrect answer.
+   if(selected!=null && selected!=0 && p>=.48f && p<=.88f){
+    val pulse=if(p<.58f) (p-.48f)/.10f else (1f-(p-.58f)/.30f).coerceIn(0f,1f)
+    val c=Offset(w*.5f,h*.5f)
+    drawCircle(Color(0xFFFFB300).copy(alpha=pulse*.75f),34f+22f*pulse,c)
+    drawCircle(Color(0xFFE53935).copy(alpha=pulse*.28f),58f+18f*pulse,c)
+    for(i in 0..7){
+     val angle=i*0.785398f
+     val start=Offset(c.x+kotlin.math.cos(angle)*24f,c.y+kotlin.math.sin(angle)*24f)
+     val end=Offset(c.x+kotlin.math.cos(angle)*58f,c.y+kotlin.math.sin(angle)*58f)
+     drawLine(Color(0xFFFF6D00).copy(alpha=pulse),start,end,5f)
+    }
+    drawLine(Color.White.copy(alpha=pulse),Offset(c.x-17f,c.y-17f),Offset(c.x+17f,c.y+17f),7f)
+    drawLine(Color.White.copy(alpha=pulse),Offset(c.x+17f,c.y-17f),Offset(c.x-17f,c.y+17f),7f)
+   }
+   // Red warning border appears after the collision.
+   if(selected!=null && selected!=0 && p>.58f){
+    drawRoundRect(Color(0xFFE53935).copy(alpha=((p-.58f)/.3f).coerceIn(0f,.8f)),Offset(5f,5f),Size(w-10f,h-10f),androidx.compose.ui.geometry.CornerRadius(18f),style=androidx.compose.ui.graphics.drawscope.Stroke(width=7f))
+   }
   }
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){
    Text("🟦 A • "+if(selected==null)"Գլխավոր ճանապարհ" else "Կապույտ մեքենա",fontSize=12.sp,color=Color(0xFF1456A0),fontWeight=FontWeight.Bold)
    Text("🟥 B • Երկրորդական",fontSize=12.sp,color=Color(0xFFE53935),fontWeight=FontWeight.Bold)
   }
-  if(selected!=null) Text(if(selected==0)"Ճիշտ հերթականություն՝ A → B" else "Սխալ՝ B-ն չի զիջում։ Ճիշտ հերթականություն՝ A → B",fontSize=13.sp,fontWeight=FontWeight.Bold)
+  if(selected!=null){
+   Text(if(selected==0)"Ճիշտ հերթականություն՝ A → B" else "💥 ԲԱԽՈՒՄ․ երկու մեքենաները միաժամանակ մտան խաչմերուկ։",fontSize=14.sp,fontWeight=FontWeight.ExtraBold,color=if(selected==0)Color(0xFF087A55) else Color(0xFFD00000))
+   if(selected!=0) Text("Ճիշտ տարբերակ՝ A-ն անցնում է առաջինը, B-ն սպասում է և զիջում ճանապարհը։",fontSize=13.sp,color=Color(0xFF12365A),fontWeight=FontWeight.SemiBold)
+  }
  }
 }
-
 @Composable private fun Intersection(){
  Canvas(Modifier.fillMaxWidth().height(220.dp).background(Color(0xFFE5F0E7),RoundedCornerShape(16.dp))){
   val road=Color(0xFF555B63)
