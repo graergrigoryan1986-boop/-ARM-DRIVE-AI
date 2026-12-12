@@ -214,10 +214,13 @@ private fun ArmDriveQuiz() {
 @Composable
 private fun RoadAnimation(correct: Boolean) {
     val progress = remember { Animatable(0f) }
+    var recovery by remember { mutableStateOf(false) }
     LaunchedEffect(correct) {
+        recovery = false
         progress.snapTo(0f)
         progress.animateTo(1f, animationSpec = tween(if (correct) 1500 else 900))
         if (!correct) {
+            recovery = true
             progress.snapTo(0f)
             progress.animateTo(1f, animationSpec = tween(1500))
         }
@@ -233,10 +236,10 @@ private fun RoadAnimation(correct: Boolean) {
         val p = progress.value
         val y1 = h * .25f + (h * .28f * p)
         val y2 = h * .75f - (h * .28f * p)
-        val firstColor = if (!correct && p < .65f) Color(0xFFE53935) else Color(0xFF16865D)
+        val firstColor = if (!correct && !recovery && p < .65f) Color(0xFFE53935) else Color(0xFF16865D)
         drawRoundRect(firstColor, Offset(w * (.12f + .50f*p), y1), Size(40f, 22f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(6f))
         drawRoundRect(Color(0xFF1769AA), Offset(w * (.78f - .48f*p), y2), Size(40f, 22f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(6f))
-        if (!correct && p < .65f) {
+        if (!correct && !recovery && p < .65f) {
             drawLine(Color.Red, Offset(w*.47f,h*.34f), Offset(w*.55f,h*.66f), 7f)
             drawLine(Color.Red, Offset(w*.55f,h*.34f), Offset(w*.47f,h*.66f), 7f)
         } else {
