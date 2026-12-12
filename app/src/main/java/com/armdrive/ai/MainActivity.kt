@@ -125,7 +125,8 @@ private enum class Lang { HY, RU, EN }
   if(selected!=null) Text(if(selected==0)"Ճիշտ հերթականություն՝ A → B" else "Սխալ՝ B-ն չի զիջում։ Ճիշտ հերթականություն՝ A → B",fontSize=13.sp,fontWeight=FontWeight.Bold)
  }
 }
-\n@Composable private fun Intersection(){
+
+@Composable private fun Intersection(){
  Canvas(Modifier.fillMaxWidth().height(220.dp).background(Color(0xFFE5F0E7),RoundedCornerShape(16.dp))){
   val road=Color(0xFF555B63)
   drawRect(road,Offset(size.width*.38f,0f),Size(size.width*.24f,size.height))
