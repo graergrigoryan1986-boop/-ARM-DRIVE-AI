@@ -243,79 +243,66 @@ private fun makeBusSprite(source: Bitmap): Bitmap {
 
 @Composable
 private fun OfficialDiagramAnimation(questionNumber: Int, correct: Boolean, sourceBitmap: Bitmap) {
+    // The animation is rendered directly over the official question illustration.
+    // Question 7 is the first real-vehicle prototype: the original yellow bus is
+    // extracted from the source image and moved along the road after an answer.
+    if (questionNumber != 7) return
+
     val progress = remember(questionNumber, correct) { Animatable(0f) }
-    val busSprite = remember(sourceBitmap, questionNumber) {
-        if (questionNumber == 7) makeBusSprite(sourceBitmap) else null
-    }
+    val busSprite = remember(sourceBitmap, questionNumber) { makeBusSprite(sourceBitmap) }
+
     LaunchedEffect(questionNumber, correct) {
         progress.snapTo(0f)
-        progress.animateTo(1f, animationSpec = tween(if (questionNumber == 7) 2600 else 1800))
+        progress.animateTo(1f, animationSpec = tween(durationMillis = 3200))
     }
+
     Canvas(Modifier.fillMaxSize()) {
         val p = progress.value
         val w = size.width
         val h = size.height
-        fun point(x: Float, y: Float) = Offset(w * x, h * y)
-        if (questionNumber == 7 && busSprite != null) {
-            // Hide the still bus in the base illustration with a road-coloured patch.
-            drawRect(Color(0xFFF5F5F5), topLeft = point(0.235f, 0.49f), size = Size(w * 0.44f, h * 0.51f))
-            val travel = if (correct) 0.055f * p else 0.34f * p
-            val spriteW = w * 0.43f
-            val spriteH = h * 0.49f
-            val x = w * 0.235f
-            val y = h * (0.49f - travel)
-            drawImage(
-                image = busSprite.asImageBitmap(),
-                dstOffset = IntOffset(x.toInt(), y.toInt()),
-                dstSize = IntSize(spriteW.toInt(), spriteH.toInt())
-            )
-            if (!correct && p > 0.72f) {
-                // Collision flash at the point where the bus blocks/strikes cross traffic.
-                val flash = point(0.61f, 0.25f)
-                val radius = 12f + 24f * ((p - 0.72f) / 0.28f)
-                drawCircle(Color(0xFFFFB300).copy(alpha = 0.85f), radius, flash)
-                drawCircle(Color(0xFFE53935), radius * 0.62f, flash)
-                for (a in 0..7) {
-                    val angle = a * (Math.PI / 4.0)
-                    val dx = kotlin.math.cos(angle).toFloat()
-                    val dy = kotlin.math.sin(angle).toFloat()
-                    drawLine(Color(0xFFFF6D00), flash + Offset(dx * radius, dy * radius), flash + Offset(dx * (radius + 18f), dy * (radius + 18f)), 5f)
-                }
-            }
-        } else when (questionNumber) {
-            1 -> {
-                val center = point(0.84f, 0.43f)
-                drawCircle(Color(0xFF16A05D).copy(alpha = 0.25f + 0.35f * p), 34f + 7f * p, center)
-                drawCircle(Color(0xFF16A05D), 34f + 7f * p, center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 5f))
-                if (!correct) {
-                    drawLine(Color.Red, point(0.76f, 0.30f), point(0.92f, 0.56f), 6f)
-                    drawLine(Color.Red, point(0.92f, 0.30f), point(0.76f, 0.56f), 6f)
-                }
-            }
-            2 -> {
-                // Question 2 currently uses the original diagram and a directional route cue.
-                val path = androidx.compose.ui.graphics.Path().apply {
-                    moveTo(w * 0.52f, h * 0.74f)
-                    cubicTo(w * 0.55f, h * 0.58f, w * 0.62f, h * 0.42f, w * 0.70f, h * 0.30f)
-                }
-                val c = if (correct) Color(0xFF16A05D) else Color(0xFFE53935)
-                drawPath(path, c, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 7f * p.coerceAtLeast(0.15f), cap = androidx.compose.ui.graphics.StrokeCap.Round))
-                if (!correct) {
-                    drawLine(Color.Red, point(0.63f, 0.24f), point(0.77f, 0.38f), 8f)
-                    drawLine(Color.Red, point(0.77f, 0.24f), point(0.63f, 0.38f), 8f)
-                }
-            }
-            3 -> {
-                val path = androidx.compose.ui.graphics.Path().apply {
-                    moveTo(w * 0.73f, h * 0.18f)
-                    cubicTo(w * 0.72f, h * 0.42f, w * 0.64f, h * 0.57f, w * 0.55f, h * 0.78f)
-                }
-                val c = if (correct) Color(0xFF16A05D) else Color(0xFFE53935)
-                drawPath(path, c, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 8f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
-                if (!correct) {
-                    drawLine(Color.Red, point(0.48f, 0.69f), point(0.62f, 0.83f), 7f)
-                    drawLine(Color.Red, point(0.62f, 0.69f), point(0.48f, 0.83f), 7f)
-                }
+        fun xy(x: Float, y: Float) = Offset(w * x, h * y)
+
+        // Cover only the bus's original resting position, then redraw the same
+        // bus sprite so the surrounding official road/traffic illustration stays.
+        drawRect(
+            color = Color(0xFFF1F1F1),
+            topLeft = xy(0.235f, 0.49f),
+            size = Size(w * 0.44f, h * 0.51f)
+        )
+
+        // Ease the bus forward on the road. A correct answer stops before the
+        // junction; an incorrect answer carries it into the conflict area.
+        val eased = p * p * (3f - 2f * p)
+        val distance = if (correct) 0.045f else 0.315f
+        val x = w * (0.235f + (if (correct) 0.0f else 0.015f * eased))
+        val y = h * (0.49f - distance * eased)
+        val spriteW = w * 0.43f
+        val spriteH = h * 0.49f
+
+        drawImage(
+            image = busSprite.asImageBitmap(),
+            dstOffset = IntOffset(x.toInt(), y.toInt()),
+            dstSize = IntSize(spriteW.toInt(), spriteH.toInt())
+        )
+
+        // A brief impact pulse appears only after the wrong maneuver reaches
+        // the junction; no red X, arrows, or static route overlays are used.
+        if (!correct && p > 0.78f) {
+            val impactProgress = ((p - 0.78f) / 0.22f).coerceIn(0f, 1f)
+            val center = xy(0.61f, 0.25f)
+            val radius = 10f + 28f * impactProgress
+            drawCircle(Color(0xFFFFB300).copy(alpha = 0.72f * (1f - impactProgress * 0.25f)), radius, center)
+            drawCircle(Color(0xFFE53935).copy(alpha = 0.82f), radius * 0.52f, center)
+            for (i in 0 until 8) {
+                val angle = i * (Math.PI / 4.0)
+                val dx = kotlin.math.cos(angle).toFloat()
+                val dy = kotlin.math.sin(angle).toFloat()
+                drawLine(
+                    Color(0xFFFF6D00).copy(alpha = 1f - impactProgress * 0.35f),
+                    center + Offset(dx * (radius + 3f), dy * (radius + 3f)),
+                    center + Offset(dx * (radius + 17f), dy * (radius + 17f)),
+                    strokeWidth = 4f
+                )
             }
         }
     }
