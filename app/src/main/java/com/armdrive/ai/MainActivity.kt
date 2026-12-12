@@ -280,16 +280,17 @@ private fun DriverAssistantScreen(onBack: () -> Unit) {
     val labeler = remember { ImageLabeling.getClient(ImageLabelerOptions.DEFAULT_OPTIONS) }
     val tts = remember {
         TextToSpeech(context) { result ->
-            if (result == TextToSpeech.SUCCESS) {
-                val languageResult = tts.setLanguage(Locale("ru", "RU"))
-                tts.setSpeechRate(0.95f)
-                ttsReady = languageResult != TextToSpeech.LANG_MISSING_DATA &&
-                    languageResult != TextToSpeech.LANG_NOT_SUPPORTED
-                ttsStatus = if (ttsReady) "Русский голос готов" else "Русский голос не установлен. Установите русский TTS в настройках Android."
-            } else {
-                ttsReady = false
-                ttsStatus = "Не удалось запустить голосовой движок Android."
-            }
+            ttsReady = result == TextToSpeech.SUCCESS
+            ttsStatus = if (ttsReady) "Настройка русского голоса…" else "Не удалось запустить голосовой движок Android."
+        }
+    }
+    LaunchedEffect(ttsReady) {
+        if (ttsReady) {
+            val languageResult = tts.setLanguage(Locale("ru", "RU"))
+            tts.setSpeechRate(0.95f)
+            ttsReady = languageResult != TextToSpeech.LANG_MISSING_DATA &&
+                languageResult != TextToSpeech.LANG_NOT_SUPPORTED
+            ttsStatus = if (ttsReady) "Русский голос готов" else "Русский голос не установлен. Установите русский TTS в настройках Android."
         }
     }
     var lastSpoken by remember { mutableStateOf("") }
