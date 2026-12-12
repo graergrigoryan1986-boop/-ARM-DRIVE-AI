@@ -343,14 +343,14 @@ private fun DriverAssistantScreen(onBack: () -> Unit) {
                                         lastDetection = labels.joinToString(" • ")
                                         val now = System.currentTimeMillis()
                                         val candidate = labels.joinToString("|")
-                                        if (voiceEnabled && ttsReady &&
-                                            (candidate != lastSpoken || now - lastSpokenAt > 7000L)) {
+                                        // Speak a detected category only once per continuous camera session.
+                                        // Generic image labels are not reliable enough for distance or signal-state warnings.
+                                        if (voiceEnabled && ttsReady && candidate != lastSpoken) {
                                             val spoken = labels.mapNotNull { label ->
                                                 when (label) {
-                                                    "Մեքենայի հնարավոր պատկեր" -> "Впереди автомобиль."
-                                                    "Մարդու հնարավոր պատկեր" -> "Впереди возможно находится пешеход."
-                                                    "Լուսացույցի հնարավոր պատկեր" -> "Впереди светофор. Следите за сигналами светофора."
-                                                    "Ավտոբուսի հնարավոր պատկեր" -> "Впереди автобус."
+                                                    "Մեքենայի հնարավոր պատկեր" -> "Внимание. Возможно, впереди автомобиль."
+                                                    "Մարդու հնարավոր պատկեր" -> "Внимание. Возможно, впереди пешеход."
+                                                    "Ավտոբուսի հնարավոր պատկեր" -> "Внимание. Возможно, впереди автобус."
                                                     else -> null
                                                 }
                                             }.distinct().joinToString(" ")
@@ -429,6 +429,7 @@ private fun DriverAssistantScreen(onBack: () -> Unit) {
                             Text(status, color = Color.DarkGray)
                             Text("Վերջին ճանաչումը՝ $lastDetection", color = Color(0xFF1557A0))
                             Text("Язык голосовых предупреждений: русский.", fontSize = 12.sp, color = Color.Gray)
+                            Text("Оценка дистанции 5–100 м и распознавание дорожных знаков ещё не подключены. Приложение не должно озвучивать выдуманные значения расстояния.", fontSize = 12.sp, color = Color(0xFFB3261E))
                         }
                     }
                 }
