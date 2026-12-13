@@ -150,7 +150,7 @@ fun DriverResourcesScreen(onBack: () -> Unit) {
                             items(tipCategories.indices.toList().chunked(2)) { rowItems ->
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(11.dp)) {
                                     rowItems.forEach { index ->
-                                        val colors = listOf(Color(0xFF247BA0), Color(0xFF39856B), Color(0xFFB77936), Color(0xFF6C63A8))
+                                        val colors = listOf(Color(0xFF247BA0), Color(0xFF39856B), Color(0xFFB77936), Color(0xFF6C63A8), Color(0xFFB04F78))
                                         val accent = colors[index]
                                         Card(Modifier.weight(1f).height(158.dp).clickable { selectedTipCategory = index }, colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(20.dp), elevation = CardDefaults.cardElevation(3.dp)) {
                                             Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
