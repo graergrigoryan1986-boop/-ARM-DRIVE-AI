@@ -32,6 +32,23 @@ private data class BankQuestion(
     val id: String, val group: Int, val number: Int, val text: String,
     val options: List<String>, val correct: Int, val page: Int, val medical: Boolean
 )
+ 
+private val groupInfo = mapOf(
+    1 to ("Մանևրներ և երթևեկության ընդհանուր կանոններ" to "Շրջադարձ, հետադարձ, վերադասավորում, երթևեկության գոտիներ և ճանապարհը զիջելու իրավիճակներ։"),
+    2 to ("ՀՀ օրենք և վարորդական իրավունք" to "Ճանապարհային երթևեկության մասին օրենք, վարորդի ու ուղևորի իրավունքներ և պարտականություններ, վարորդական կարգեր։"),
+    3 to ("Տրանսպորտային միջոցի տեխնիկական վիճակ" to "Անսարքություններ և այն պայմանները, որոնց դեպքում տրանսպորտային միջոցի շահագործումն արգելվում է։"),
+    4 to ("Ճանապարհային նշաններ և գծանշումներ" to "Նախազգուշացնող, առաջնահերթության, արգելող, թելադրող և տեղեկատվական նշաններ, ճանապարհային գծանշումներ։"),
+    5 to ("Խաչմերուկներ և առաջնահերթություն" to "Կարգավորվող ու չկարգավորվող խաչմերուկներ, երթևեկության հերթականություն և ճանապարհը զիջելու կանոններ։"),
+    6 to ("Լուսացույց և կարգավորողի ազդանշաններ" to "Լուսացույցների ազդանշաններ, կարգավորողի դիրքեր և դրանցով երթևեկության կարգավորում։"),
+    7 to ("Կանգառ, կայանում և երթևեկության գոտիներ" to "Կանգառի ու կայանման կանոններ, գոտիների ընտրություն և ճանապարհային գծանշումների կիրառություն։"),
+    8 to ("Արագություն, քարշակում և բեռների փոխադրում" to "Արագության սահմանափակումներ, քարշակում, ուղևորների և բեռների փոխադրման կանոններ։"),
+    9 to ("Վազանց, նախազգուշացնող ազդանշաններ և հատուկ իրավիճակներ" to "Վազանց, շրջադարձի ու վթարային ազդանշաններ, հատուկ տրանսպորտային միջոցներ և բարդ երթևեկային իրավիճակներ։"),
+    10 to ("Առողջություն և առաջին օգնություն" to "Վթարի դեպքում տուժածի անվտանգություն, վնասվածքներ, արյունահոսություն, այրվածքներ և առաջին օգնության քայլեր։")
+)
+private fun groupTitle(group: Int): String = groupInfo[group]?.first ?: "Խումբ $group"
+private fun groupDescription(group: Int): String = groupInfo[group]?.second.orEmpty()
+private fun createMixedExam(bank: List<BankQuestion>): List<BankQuestion> =
+    bank.groupBy { it.group }.toSortedMap().values.flatMap { it.shuffled().take(2) }.shuffled().take(20)
 
 private fun loadArmenianBank(context: android.content.Context): List<BankQuestion> {
     val raw = context.assets.open("armenian_question_bank.json").bufferedReader().use { it.readText() }
@@ -52,6 +69,7 @@ fun QuestionBankScreen(onBack: () -> Unit) {
     var selectedQuestion by remember { mutableIntStateOf(0) }
     var selectedAnswer by remember { mutableIntStateOf(-1) }
     var examQuestions by remember { mutableStateOf<List<BankQuestion>>(emptyList()) }
+    var examTitle by remember { mutableStateOf("20 հարցանոց քննություն") }
     var answers by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     var finished by remember { mutableStateOf(false) }
     var showExplanation by remember { mutableStateOf(false) }
@@ -75,13 +93,15 @@ fun QuestionBankScreen(onBack: () -> Unit) {
             "menu" -> LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item { Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFE6F0F8)), shape = RoundedCornerShape(20.dp)) { Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) { Text("ՀԱՅԵՐԵՆ ՀԱՐՑԱՇԱՐ", color = Color(0xFF39718A), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp); Text("${bank.size} հարց՝ պատրաստվելու և գիտելիքը ստուգելու համար", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF102A43)) } } }
                 item { Text("Ուսուցման ռեժիմում պատասխանները բացատրվում են յուրաքանչյուր հարցից հետո։ Քննական ռեժիմում արդյունքը և ճիշտ պատասխանները երևում են միայն «ԱՎԱՐՏԵԼ»-ից հետո։", fontSize = 13.sp, color = Color.Gray) }
-                item { Card(Modifier.fillMaxWidth().clickable { mode = "exam"; examQuestions = bank.shuffled().take(20); selectedQuestion = 0; answers = emptyMap(); finished = false }, colors = CardDefaults.cardColors(containerColor = Color(0xFF123B5D)), shape = RoundedCornerShape(20.dp)) { Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) { Text("ՔՆՆԱԿԱՆ ՌԵԺԻՄ", color = Color(0xFF9ED8C5), fontSize = 11.sp, fontWeight = FontWeight.Bold); Text("20 հարցանոց քննություն", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold); Text("Անցողիկ շեմ՝ 18 ճիշտ պատասխան", color = Color(0xFFD7E8F5), fontSize = 12.sp) }; Text("›", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Light) } } }
+                item { ExamEntryCard("A, B, C ԿԱՐԳԵՐ", "A, B, C կարգերի քննական հարցաշար", "20 հարց • տարբեր թեմաներից • անցողիկ շեմ՝ 18/20") { examTitle = "A, B, C կարգերի քննություն"; examQuestions = createMixedExam(bank); selectedQuestion = 0; answers = emptyMap(); finished = false; mode = "exam" } }
+                item { Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFE8EDF2)), shape = RoundedCornerShape(18.dp)) { Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) { Text("T ԿԱՐԳԵՐ", color = Color(0xFF526779), fontSize = 11.sp, fontWeight = FontWeight.Bold); Text("T կարգերի քննական հարցաշար", color = Color(0xFF20384D), fontSize = 18.sp, fontWeight = FontWeight.Bold); Text("T կարգի առանձին հարցեր առկա 1,050 հարցերի բազայում չկան։ Այս բաժինը կակտիվացվի T հարցաշարը ավելացնելուց հետո։", color = Color(0xFF526779), fontSize = 12.sp) } } }
+                item { ExamEntryCard("ԸՆԴՀԱՆՈՒՐ ՔՆՆՈՒԹՅՈՒՆ", "20 հարց՝ բոլոր 10 խմբերից", "Յուրաքանչյուր խմբից՝ 2 տարբեր հարց • անցողիկ շեմ՝ 18/20") { examTitle = "Ընդհանուր 20 հարցանոց քննություն"; examQuestions = createMixedExam(bank); selectedQuestion = 0; answers = emptyMap(); finished = false; mode = "exam" } }
                 item { Text("ՈՒՍՈՒՄՆԱԿԱՆ ԲԱԺԻՆՆԵՐ ԸՍՏ ԽՄԲԵՐԻ", fontWeight = FontWeight.Bold) }
                 items((1..10).toList()) { g ->
                     val count = bank.count { it.group == g }
                     Card(Modifier.fillMaxWidth().clickable { selectedGroup = g; selectedQuestion = 0; selectedAnswer = -1; mode = "study" }, colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
                         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("Խումբ $g", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) { Text(groupTitle(g), fontWeight = FontWeight.Bold); Text(groupDescription(g), fontSize = 12.sp, color = Color.Gray) }
                             Text("$count հարց  ›", color = Color(0xFF1557A0))
                         }
                     }
@@ -92,13 +112,13 @@ fun QuestionBankScreen(onBack: () -> Unit) {
                     Box(Modifier.fillMaxSize().padding(pad), contentAlignment = Alignment.Center) { Text("Հարցերը չեն բեռնվել։ Ստուգիր տվյալների բազան։") }
                 } else if (mode == "exam" && finished) {
                     LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        item { Text("ՔՆՆՈՒԹՅՈՒՆՆ ԱՎԱՐՏՎԱԾ Է", fontWeight = FontWeight.ExtraBold, fontSize = 22.sp) }
+                        item { Text("${examTitle.uppercase()} • ԱՎԱՐՏՎԱԾ Է", fontWeight = FontWeight.ExtraBold, fontSize = 22.sp) }
                         item { Text("Արդյունք՝ $score / 20", fontSize = 24.sp, color = if (score >= 18) Color(0xFF087F65) else Color(0xFFB3261E), fontWeight = FontWeight.Bold) }
                         item { Text(if (score >= 18) "ՀԱՋՈՂՈՒԹՅԱՄԲ ՀԱՆՁՆՎԱԾ Է" else "ՉԻ ՀԱՂԹԱՀԱՐՎԵԼ․ անհրաժեշտ է առնվազն 18 ճիշտ պատասխան", fontWeight = FontWeight.Bold) }
                         items(examQuestions) { item ->
                             val picked = answers[item.id]
                             Card { Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                Text("Խումբ ${item.group} • Հարց ${item.number}", color = Color.Gray, fontSize = 12.sp)
+                                Text("${groupTitle(item.group)} • Հարց ${item.number}", color = Color.Gray, fontSize = 12.sp)
                                 Text(item.text, fontWeight = FontWeight.SemiBold)
                                 item.options.forEachIndexed { i, option ->
                                     Text("${i + 1}. $option", color = when { i == item.correct -> Color(0xFF087F65); i == picked -> Color(0xFFB3261E); else -> Color.DarkGray })
@@ -112,7 +132,7 @@ fun QuestionBankScreen(onBack: () -> Unit) {
                     LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         item {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(if (mode == "exam") "ՔՆՆՈՒԹՅՈՒՆ" else "ՈՒՍՈՒՑՈՒՄ • ԽՈՒՄԲ ${q.group}", fontWeight = FontWeight.Bold)
+                                Text(if (mode == "exam") examTitle.uppercase() else groupTitle(q.group).uppercase(), fontWeight = FontWeight.Bold)
                                 Text("${selectedQuestion + 1} / ${currentList.size}", color = Color(0xFF1557A0))
                             }
                             LinearProgressIndicator(progress = { (selectedQuestion + 1f) / currentList.size.coerceAtLeast(1) }, modifier = Modifier.fillMaxWidth())
@@ -151,6 +171,21 @@ fun QuestionBankScreen(onBack: () -> Unit) {
                     }
                 }
             }
+        }
+    }
+}
+
+
+@Composable
+private fun ExamEntryCard(kicker: String, title: String, subtitle: String, onClick: () -> Unit) {
+    Card(Modifier.fillMaxWidth().clickable(onClick = onClick), colors = CardDefaults.cardColors(containerColor = Color(0xFF123B5D)), shape = RoundedCornerShape(20.dp)) {
+        Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(kicker, color = Color(0xFF9ED8C5), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(title, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text(subtitle, color = Color(0xFFD7E8F5), fontSize = 12.sp)
+            }
+            Text("›", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Light)
         }
     }
 }
