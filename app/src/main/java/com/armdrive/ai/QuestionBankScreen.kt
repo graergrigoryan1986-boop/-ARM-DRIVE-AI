@@ -47,8 +47,12 @@ private val groupInfo = mapOf(
 )
 private fun groupTitle(group: Int): String = groupInfo[group]?.first ?: "Խումբ $group"
 private fun groupDescription(group: Int): String = groupInfo[group]?.second.orEmpty()
-private fun createMixedExam(bank: List<BankQuestion>): List<BankQuestion> =
-    bank.groupBy { it.group }.toSortedMap().values.flatMap { it.shuffled().take(2) }.shuffled().take(20)
+private fun createMixedExam(bank: List<BankQuestion>, variant: Int): List<BankQuestion> {
+    val seeded = kotlin.random.Random(variant * 7919 + 20261213)
+    return bank.groupBy { it.group }.toSortedMap().values
+        .flatMap { groupQuestions -> groupQuestions.shuffled(seeded).take(2) }
+        .shuffled(seeded).take(20)
+}
 
 private fun loadArmenianBank(context: android.content.Context): List<BankQuestion> {
     val raw = context.assets.open("armenian_question_bank.json").bufferedReader().use { it.readText() }
@@ -105,9 +109,45 @@ fun QuestionBankScreen(onBack: () -> Unit) {
                     }
                 }
                 item { Text("Ուսուցման ռեժիմում պատասխանները բացատրվում են յուրաքանչյուր հարցից հետո։ Քննական ռեժիմում արդյունքը և ճիշտ պատասխանները երևում են միայն «ԱՎԱՐՏԵԼ»-ից հետո։", fontSize = 13.sp, color = Color.Gray) }
-                item { ExamEntryCard("A, B, C ԿԱՐԳԵՐ", "A, B, C կարգերի քննական հարցաշար", "20 հարց • տարբեր թեմաներից • անցողիկ շեմ՝ 18/20") { examTitle = "A, B, C կարգերի քննություն"; examQuestions = createMixedExam(bank); selectedQuestion = 0; answers = emptyMap(); finished = false; mode = "exam" } }
-                item { Text("A/B/C կարգերի պաշտոնական հարցաշար • 10 թեմատիկ խումբ", color = Color(0xFF526779), fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
-                item { ExamEntryCard("ԸՆԴՀԱՆՈՒՐ ՔՆՆՈՒԹՅՈՒՆ", "A/B/C կարգերի 20 հարցանոց փորձնական քննություն", "Բոլոր 10 խմբերից՝ յուրաքանչյուրից 2 պատահական հարց • անցողիկ շեմ՝ 18/20") { examTitle = "Ընդհանուր 20 հարցանոց քննություն"; examQuestions = createMixedExam(bank); selectedQuestion = 0; answers = emptyMap(); finished = false; mode = "exam" } }
+                item {
+                    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF123B5D)), shape = RoundedCornerShape(22.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("60 ԱՌԱՆՁԻՆ ՔՆՆԱԿԱՆ ՏԱՐԲԵՐԱԿ", color = Color(0xFF9ED8C5), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
+                            Text("Ընտրիր քո քննությունը", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("Յուրաքանչյուր տարբերակ՝ 20 հարց բոլոր 10 խմբերից։ Անցողիկ շեմ՝ 18/20։", color = Color(0xFFD7E8F5), fontSize = 12.sp)
+                        }
+                    }
+                }
+                items((1..60).toList().chunked(3)) { rowVariants ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        rowVariants.forEach { variant ->
+                            val accents = listOf(Color(0xFF247BA0), Color(0xFF6C63A8), Color(0xFF39856B), Color(0xFFB77936), Color(0xFF3572A5))
+                            val accent = accents[(variant - 1) % accents.size]
+                            Card(
+                                Modifier.weight(1f).clickable {
+                                    examTitle = "Քննական տարբերակ ${variant.toString().padStart(2, '0')}"
+                                    examQuestions = createMixedExam(bank, variant)
+                                    selectedQuestion = 0
+                                    answers = emptyMap()
+                                    finished = false
+                                    mode = "exam"
+                                },
+                                colors = CardDefaults.cardColors(containerColor = Color.White),
+                                shape = RoundedCornerShape(17.dp),
+                                elevation = CardDefaults.cardElevation(3.dp)
+                            ) {
+                                Column(Modifier.fillMaxWidth().padding(vertical = 15.dp, horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Box(Modifier.size(38.dp).background(accent.copy(alpha = .13f), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                                        Text(variant.toString().padStart(2, '0'), color = accent, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                                    }
+                                    Text("ԹԵՍՏ", color = Color(0xFF526779), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    Text("20 հարց", color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                        repeat(3 - rowVariants.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
                 item { Text("A/B/C ՀԱՐՑԱՇԱՐԵՐ՝ ԸՍՏ 10 ԽՄԲԵՐԻ", fontWeight = FontWeight.ExtraBold, color = Color(0xFF18364D), fontSize = 16.sp) }
                 items((1..10).toList()) { g ->
                     val count = bank.count { it.group == g }
