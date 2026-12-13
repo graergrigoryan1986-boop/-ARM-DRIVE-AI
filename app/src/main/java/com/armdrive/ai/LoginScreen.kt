@@ -47,7 +47,6 @@ fun LoginScreen(onAuthenticated: () -> Unit) {
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var license by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
     var help by remember { mutableStateOf(false) }
     val boundDevice = prefs.getString("device", null)
@@ -73,7 +72,6 @@ fun LoginScreen(onAuthenticated: () -> Unit) {
                 if (register) {
                     OutlinedTextField(name, { name = it }, label = { Text("Անուն, ազգանուն") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                     OutlinedTextField(email, { email = it }, label = { Text("Էլ․ փոստ") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(license, { license = it.uppercase() }, label = { Text("Ադմինի տրամադրած լիցենզային կոդ") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 } else {
                     OutlinedTextField(email, { email = it }, label = { Text("Էլ․ փոստ") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 }
@@ -82,15 +80,15 @@ fun LoginScreen(onAuthenticated: () -> Unit) {
                 Button(onClick = {
                     error = ""
                     if (register) {
-                        if (name.isBlank() || !email.contains("@") || password.length < 8 || !validLocalLicense(license)) {
-                            error = "Լրացրու բոլոր դաշտերը, ընտրիր առնվազն 8 նիշ գաղտնաբառ և մուտքագրիր վավեր ձևաչափով լիցենզային կոդ։"
+                        if (name.isBlank() || !email.contains("@") || password.length < 8) {
+                            error = "Լրացրու բոլոր դաշտերը և ընտրիր առնվազն 8 նիշ գաղտնաբառ։"
                         } else if (prefs.getBoolean("registered", false)) {
                             error = "Այս սարքում արդեն կա գրանցված հաշիվ։"
                         } else {
                             val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
                             prefs.edit().putBoolean("registered", true).putString("name", name.trim()).putString("email", email.trim().lowercase())
                                 .putString("salt", Base64.encodeToString(salt, Base64.NO_WRAP)).putString("password", hashPassword(password, salt))
-                                .putString("device", currentDevice).putString("license", license.uppercase()).putBoolean("loggedOut", false).apply()
+                                .putString("device", currentDevice).putBoolean("loggedOut", false).apply()
                             onAuthenticated()
                         }
                     } else {
@@ -111,7 +109,6 @@ fun LoginScreen(onAuthenticated: () -> Unit) {
                 TextButton(onClick = { help = !help }) { Text("Գաղտնաբառի / սարքի վերականգնում") }
                 if (help) Text("Վերականգնումը կատարվում է միայն ARM DRIVE AI-ի ադմինիստրատորի միջոցով։ Այս տարբերակում սերվերային ադմին վահանակը դեռ միացված չէ։", fontSize = 12.sp, color = Color.Gray)
                 Text("Մեկ հաշիվ՝ մեկ սարք։ Ավտոմատ ելք չի կատարվում․ դուրս գալը կլինի օգտատիրոջ «ԵԼՔ» կոճակով։", fontSize = 11.sp, color = Color.Gray)
-                Text("Նշում․ լիցենզիայի և սարքի կապը ներկայումս տեղային MVP ստուգում է, ոչ սերվերային լիցենզավորում։", fontSize = 11.sp, color = Color(0xFF9A5B00))
             }
             }
         }
