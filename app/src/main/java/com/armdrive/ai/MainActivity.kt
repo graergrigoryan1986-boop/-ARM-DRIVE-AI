@@ -32,6 +32,7 @@ import com.google.mlkit.vision.label.ImageLabeler
 import com.google.mlkit.vision.label.ImageLabeling
 import com.google.mlkit.vision.label.defaults.ImageLabelerOptions
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -156,6 +157,10 @@ private fun ArmDriveQuiz() {
     var pageImages by remember { mutableStateOf<Map<Int, Bitmap>>(emptyMap()) }
     var imageStatus by remember { mutableStateOf("Բեռնում ենք պաշտոնական նկարները…") }
 
+    BackHandler(enabled = showAssistant || showResources || showQuestionBank) {
+        when { showAssistant -> showAssistant = false; showResources -> showResources = false; showQuestionBank -> showQuestionBank = false }
+    }
+
     val context = androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(context) {
         thread {
@@ -216,10 +221,11 @@ private fun ArmDriveQuiz() {
 
     val q = questions[index]
     MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF1557A0), secondary = Color(0xFF087F65))) {
-        Scaffold(containerColor = Color(0xFFF2F5F9), topBar = {
-            Column(Modifier.fillMaxWidth().background(Color(0xFF12365A)).padding(16.dp)) {
-                Text("ARM DRIVE AI", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
-                Text("Պաշտոնական թեստ • Խումբ 1 • D/T", color = Color(0xFFD8E8F7), fontSize = 13.sp)
+        Scaffold(containerColor = Color(0xFFF3F6FA), topBar = {
+            Column(Modifier.fillMaxWidth().background(Color(0xFF102A43)).padding(horizontal = 22.dp, vertical = 22.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("ARM DRIVE AI", color = Color(0xFF9ED8C5), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                Text("Վարորդի ուսուցման հարթակ", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Սովորիր • Փորձարկիր • Վստահ վարիր", color = Color(0xFFD7E8F5), fontSize = 13.sp)
             }
         }) { padding ->
             LazyColumn(
@@ -228,22 +234,18 @@ private fun ArmDriveQuiz() {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item {
-                    OutlinedButton(onClick = { showQuestionBank = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text("📚 ԲՈԼՈՐ ՀԱՐՑԵՐԸ • ՈՒՍՈՒՑՈՒՄ • 20 ՀԱՐՑԱՆՈՑ ՔՆՆՈՒԹՅՈՒՆ")
+                    Card(Modifier.fillMaxWidth().clickable { showQuestionBank = true }, colors = CardDefaults.cardColors(containerColor = Color(0xFF123B5D)), shape = RoundedCornerShape(20.dp), elevation = CardDefaults.cardElevation(3.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) { Text("ԳԼԽԱՎՈՐ ԲԱԺԻՆ", color = Color(0xFF9ED8C5), fontSize = 11.sp, fontWeight = FontWeight.Bold); Text("Հարցաշարեր և քննություն", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold); Text("Ուսուցում ըստ խմբերի • 20 հարցանոց քննություն", color = Color(0xFFD7E8F5), fontSize = 12.sp) }; Text("›", color = Color.White, fontSize = 32.sp) }
                     }
                 }
                 item {
                     TextButton(onClick = { authenticated = false; context.getSharedPreferences("arm_drive_auth_v1", android.content.Context.MODE_PRIVATE).edit().putBoolean("loggedOut", true).apply() }, modifier = Modifier.fillMaxWidth()) { Text("ԵԼՔ") }
                 }
                 item {
-                    OutlinedButton(onClick = { showResources = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text("🚘 ՕԳՏԱԿԱՐ ԽՈՐՀՈՒՐԴՆԵՐ • ՀՔԲ • ՆԿԱՐՆԵՐ")
-                    }
+                    Card(Modifier.fillMaxWidth().clickable { showResources = true }, colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(2.dp)) { Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) { Text("🚘", fontSize = 24.sp); Spacer(Modifier.width(14.dp)); Column(Modifier.weight(1f)) { Text("Վարորդի ռեսուրսներ", fontWeight = FontWeight.Bold, color = Color(0xFF18364D)); Text("Խորհուրդներ • ՀՔԲ • Նկարներ", fontSize = 12.sp, color = Color.Gray) }; Text("›", fontSize = 26.sp, color = Color(0xFF47718D)) } }
                 }
                 item {
-                    OutlinedButton(onClick = { showAssistant = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text("🎙 AI ձայնային վարորդի օգնական • LIVE տեսախցիկ")
-                    }
+                    Card(Modifier.fillMaxWidth().clickable { showAssistant = true }, colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(2.dp)) { Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) { Text("🎙", fontSize = 24.sp); Spacer(Modifier.width(14.dp)); Column(Modifier.weight(1f)) { Text("AI ձայնային օգնական", fontWeight = FontWeight.Bold, color = Color(0xFF18364D)); Text("Live տեսախցիկ • Փորձնական ռեժիմ", fontSize = 12.sp, color = Color.Gray) }; Text("›", fontSize = 26.sp, color = Color(0xFF47718D)) } }
                 }
                 item {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
