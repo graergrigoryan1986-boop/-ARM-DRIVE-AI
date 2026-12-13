@@ -7,7 +7,22 @@ android {
  namespace = "com.armdrive.ai"
  compileSdk = 35
  defaultConfig { applicationId = "com.armdrive.ai"; minSdk = 24; targetSdk = 35; versionCode = 1; versionName = "0.1.0" }
- buildFeatures { compose = true }
+ buildFeatures { compose = true; buildConfig = true }
+ flavorDimensions += "design"
+ productFlavors {
+  create("classic") {
+   dimension = "design"
+   applicationIdSuffix = ".classic"
+   versionNameSuffix = "-classic"
+   resValue("string", "app_name", "ARM DRIVE AI — Classic Sport")
+  }
+  create("racing") {
+   dimension = "design"
+   applicationIdSuffix = ".racing"
+   versionNameSuffix = "-racing"
+   resValue("string", "app_name", "ARM DRIVE AI — Racing")
+  }
+ }
  compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
  kotlinOptions { jvmTarget = "17" }
 }
@@ -23,6 +38,7 @@ dependencies {
  implementation("com.google.mlkit:image-labeling:17.0.9")
  implementation("com.google.android.gms:play-services-ads:23.6.0")
  implementation("com.google.guava:guava:33.3.1-android")
+ implementation("io.coil-kt:coil-compose:2.7.0")
  implementation("androidx.compose.ui:ui")
  implementation("androidx.compose.ui:ui-graphics")
  implementation("androidx.compose.ui:ui-tooling-preview")
