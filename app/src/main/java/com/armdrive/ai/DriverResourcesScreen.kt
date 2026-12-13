@@ -6,6 +6,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,6 +18,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -126,10 +130,11 @@ fun DriverResourcesScreen(onBack: () -> Unit) {
                     val tipCategories = listOf(
                         Triple("Եղանակ և ճանապարհ", "Ամառ, ձմեռ, անձրև, սառույց", "☀"),
                         Triple("Մեքենայի կառավարում", "Քարշակ, կախոց և անվադողեր", "⚙"),
-                        Triple("Անսարքություն և անվտանգություն", "Վառելիք, անվադող, վահանակ", "！"),
-                        Triple("Օրենք և արտակարգ դեպքեր", "Պարեկ, վթար և գործողություններ", "＋")
+                        Triple("Անվտանգ կանգառ", "Վառելիք, անվադողի վնասում", "△"),
+                        Triple("Օրենք և արտակարգ դեպքեր", "Պարեկ, վթար և գործողություններ", "＋"),
+                        Triple("Վահանակի նշաններ", "Կարմիր, դեղին, կանաչ և կապույտ ազդանշաններ", "◉")
                     )
-                    val categoryTips = listOf(listOf(0, 1, 2, 3), listOf(4, 5, 6, 7), listOf(8, 9, 10, 11, 12), listOf(13, 14))
+                    val categoryTips = listOf(listOf(0, 1, 2, 3), listOf(4, 5, 6, 7, 8), listOf(9, 10), listOf(13, 14), listOf(11, 12))
                     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         if (selectedTipCategory == -1) {
                             item {
@@ -138,7 +143,7 @@ fun DriverResourcesScreen(onBack: () -> Unit) {
                                         Text("ARM DRIVE AI • DRIVER GUIDE", color = Color(0xFF9ED8C5), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
                                         Text("Վարորդի խելացի ուղեցույց", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
                                         Text("Ընտրիր թեման և բացիր քեզ անհրաժեշտ խորհուրդները։", color = Color(0xFFD7E8F5), fontSize = 13.sp)
-                                        Text("15 խորհուրդ • 4 հիմնական բաժին", color = Color(0xFF9ED8C5), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                        Text("15 խորհուրդ • 5 հիմնական բաժին", color = Color(0xFF9ED8C5), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
@@ -180,6 +185,9 @@ fun DriverResourcesScreen(onBack: () -> Unit) {
                                 Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(2.dp)) {
                                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Text(tip.title, fontWeight = FontWeight.ExtraBold, color = Color(0xFF1557A0), fontSize = 16.sp)
+                                        if (tipIndex == 11 || tipIndex == 12) {
+                                            DashboardSignalGallery(showYellow = tipIndex == 11)
+                                        }
                                         Text(tip.body, color = Color(0xFF263746), fontSize = 14.sp, lineHeight = 20.sp)
                                     }
                                 }
@@ -222,5 +230,44 @@ fun DriverResourcesScreen(onBack: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun DashboardSignalGallery(showYellow: Boolean) {
+    val signals = if (showYellow) listOf(
+        Triple("ENGINE", "Շարժիչի անսարքություն", Color(0xFFD58B19)),
+        Triple("ABS", "Հակաբլոկավորման համակարգ", Color(0xFFD58B19)),
+        Triple("AIRBAG", "Անվտանգության բարձիկ", Color(0xFFD58B19)),
+        Triple("TPMS", "Անվադողի ճնշում", Color(0xFFD58B19)),
+        Triple("ESP", "Կայունացման համակարգ", Color(0xFFD58B19)),
+        Triple("⚙", "Փոխանցման համակարգ", Color(0xFFD58B19))
+    ) else listOf(
+        Triple("OIL", "Յուղի ճնշում", Color(0xFFC62828)),
+        Triple("TEMP", "Շարժիչի գերտաքացում", Color(0xFFC62828)),
+        Triple("(!)", "Արգելակային համակարգ", Color(0xFFC62828)),
+        Triple("BAT", "Մարտկոցի լիցքավորում", Color(0xFFC62828)),
+        Triple("BELT", "Անվտանգության գոտի", Color(0xFF247BA0)),
+        Triple("HIGH", "Հեռահար լույսեր", Color(0xFF247BA0))
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(if (showYellow) "ԴԵՂԻՆ / ՆԱՐՆՋԱԳՈՒՅՆ ԱԶԴԱՆՇԱՆՆԵՐ" else "ԿԱՐՄԻՐ ԵՎ ՏԵՂԵԿԱՏՎԱԿԱՆ ԱԶԴԱՆՇԱՆՆԵՐ", color = Color(0xFF61778A), fontWeight = FontWeight.ExtraBold, fontSize = 10.sp)
+        signals.chunked(2).forEach { rowSignals ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                rowSignals.forEach { signal ->
+                    Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = Color(0xFFF3F6F9)), shape = RoundedCornerShape(13.dp)) {
+                        Row(Modifier.fillMaxWidth().padding(9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Box(Modifier.size(42.dp).background(signal.third.copy(alpha = .12f), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                                Text(signal.first, color = signal.third, fontSize = if (signal.first.length > 4) 8.sp else 12.sp, fontWeight = FontWeight.Black)
+                            }
+                            Text(signal.second, color = Color(0xFF263746), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+                if (rowSignals.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+        Text("Նշանի ճշգրիտ իմաստը կարող է տարբերվել ըստ մեքենայի մոդելի․ համեմատիր մեքենայի ձեռնարկի հետ։ Կարմիր նախազգուշացման դեպքում սովորաբար պետք է անվտանգ կանգնել։", color = Color(0xFF7B8792), fontSize = 11.sp)
     }
 }
