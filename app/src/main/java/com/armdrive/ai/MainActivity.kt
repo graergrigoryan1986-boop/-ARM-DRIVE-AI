@@ -14,7 +14,6 @@ import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.MobileAds
 import com.google.android.gms.ads.appopen.AppOpenAd
-import com.google.android.gms.ads.appopen.AppOpenAdLoadCallback
 import com.google.android.gms.ads.FullScreenContentCallback
 import android.os.ParcelFileDescriptor
 import androidx.activity.ComponentActivity
@@ -67,7 +66,7 @@ import kotlin.concurrent.thread
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Google test App Open Ad. Replace with the publisher's own ad unit before release.
+        // Publisher App Open Ad unit configured for ARM DRIVE AI.
         MobileAds.initialize(this) {
             val prefs = getSharedPreferences("arm_drive_ads_v1", MODE_PRIVATE)
             val isFirstLaunch = !prefs.getBoolean("has_opened_before", false)
@@ -94,7 +93,7 @@ class MainActivity : ComponentActivity() {
                 this,
                 "ca-app-pub-9160338173466213/7985950466",
                 AdRequest.Builder().build(),
-                object : AppOpenAdLoadCallback() {
+                object : AppOpenAd.AppOpenAdLoadCallback() {
                     override fun onAdLoaded(ad: AppOpenAd) {
                         if (continued || isFinishing) return
                         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
