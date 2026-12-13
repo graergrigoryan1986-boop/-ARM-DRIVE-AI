@@ -94,6 +94,7 @@ private fun ArmDriveQuiz() {
     var answered by remember { mutableIntStateOf(0) }
     var showResult by remember { mutableStateOf(false) }
     var showAssistant by remember { mutableStateOf(false) }
+    var showResources by remember { mutableStateOf(false) }
     var pageImages by remember { mutableStateOf<Map<Int, Bitmap>>(emptyMap()) }
     var imageStatus by remember { mutableStateOf("Բեռնում ենք պաշտոնական նկարները…") }
 
@@ -146,6 +147,10 @@ private fun ArmDriveQuiz() {
         DriverAssistantScreen(onBack = { showAssistant = false })
         return
     }
+    if (showResources) {
+        DriverResourcesScreen(onBack = { showResources = false })
+        return
+    }
 
     val q = questions[index]
     MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF1557A0), secondary = Color(0xFF087F65))) {
@@ -160,6 +165,11 @@ private fun ArmDriveQuiz() {
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                item {
+                    OutlinedButton(onClick = { showResources = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text("🚘 ՕԳՏԱԿԱՐ ԽՈՐՀՈՒՐԴՆԵՐ • ՀՔԲ • ՆԿԱՐՆԵՐ")
+                    }
+                }
                 item {
                     OutlinedButton(onClick = { showAssistant = true }, modifier = Modifier.fillMaxWidth()) {
                         Text("🎙 AI ձայնային վարորդի օգնական • LIVE տեսախցիկ")
