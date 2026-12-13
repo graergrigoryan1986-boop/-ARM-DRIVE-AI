@@ -75,6 +75,7 @@ fun DriverResourcesScreen(onBack: () -> Unit) {
     var savedFiles by remember { mutableStateOf<List<File>>(emptyList()) }
     var message by remember { mutableStateOf("Նկարները պահվում են հավելվածի անձնական տարածքում։") }
     var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTipCategory by remember { mutableIntStateOf(-1) }
 
     fun refreshGallery() {
         val dir = File(context.filesDir, "accident_photos")
@@ -121,14 +122,67 @@ fun DriverResourcesScreen(onBack: () -> Unit) {
                 }
             }
             when (selectedTab) {
-                0 -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    item { Text("ՕԳՏԱԿԱՐ ԽՈՐՀՈՒՐԴՆԵՐ ՎԱՐՈՐԴՆԵՐԻՆ", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF12365A)) }
-                    item { Text("Ուսումնական ուղեցույց է․ մեքենայի կոնկրետ ազդանշանների և պարտադիր իրավական պահանջների համար ստուգիր արտադրողի ձեռնարկն ու գործող ՀՀ իրավական ակտերը։", color = Color.Gray, fontSize = 12.sp) }
-                    items(driverTips) { tip ->
-                        Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(14.dp)) {
-                            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(tip.title, fontWeight = FontWeight.Bold, color = Color(0xFF1557A0), fontSize = 16.sp)
-                                Text(tip.body, color = Color(0xFF263746), fontSize = 14.sp)
+                0 -> {
+                    val tipCategories = listOf(
+                        Triple("Եղանակ և ճանապարհ", "Ամառ, ձմեռ, անձրև, սառույց", "☀"),
+                        Triple("Մեքենայի կառավարում", "Քարշակ, կախոց և անվադողեր", "⚙"),
+                        Triple("Անսարքություն և անվտանգություն", "Վառելիք, անվադող, վահանակ", "！"),
+                        Triple("Օրենք և արտակարգ դեպքեր", "Պարեկ, վթար և գործողություններ", "＋")
+                    )
+                    val categoryTips = listOf(listOf(0, 1, 2, 3), listOf(4, 5, 6, 7), listOf(8, 9, 10, 11, 12), listOf(13, 14))
+                    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (selectedTipCategory == -1) {
+                            item {
+                                Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF123B5D)), shape = RoundedCornerShape(24.dp)) {
+                                    Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                        Text("ARM DRIVE AI • DRIVER GUIDE", color = Color(0xFF9ED8C5), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp)
+                                        Text("Վարորդի խելացի ուղեցույց", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                                        Text("Ընտրիր թեման և բացիր քեզ անհրաժեշտ խորհուրդները։", color = Color(0xFFD7E8F5), fontSize = 13.sp)
+                                        Text("15 խորհուրդ • 4 հիմնական բաժին", color = Color(0xFF9ED8C5), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                            items(tipCategories.indices.toList().chunked(2)) { rowItems ->
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                                    rowItems.forEach { index ->
+                                        val colors = listOf(Color(0xFF247BA0), Color(0xFF39856B), Color(0xFFB77936), Color(0xFF6C63A8))
+                                        val accent = colors[index]
+                                        Card(Modifier.weight(1f).height(158.dp).clickable { selectedTipCategory = index }, colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(20.dp), elevation = CardDefaults.cardElevation(3.dp)) {
+                                            Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                                                Box(Modifier.size(42.dp).background(accent.copy(alpha = .13f), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+                                                    Text(tipCategories[index].third, color = accent, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                                                }
+                                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                                    Text(tipCategories[index].first, color = Color(0xFF18364D), fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                                                    Text(tipCategories[index].second, color = Color(0xFF718397), fontSize = 10.sp)
+                                                    Text("${categoryTips[index].size} խորհուրդ  ›", color = accent, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                                }
+                                            }
+                                        }
+                                    }
+                                    if (rowItems.size == 1) Spacer(Modifier.weight(1f))
+                                }
+                            }
+                            item { Text("Ուսումնական ուղեցույց է․ մեքենայի կոնկրետ ազդանշանների և պարտադիր իրավական պահանջների համար ստուգիր արտադրողի ձեռնարկն ու գործող ՀՀ իրավական ակտերը։", color = Color.Gray, fontSize = 12.sp) }
+                        } else {
+                            val category = tipCategories[selectedTipCategory]
+                            item {
+                                Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF123B5D)), shape = RoundedCornerShape(20.dp)) {
+                                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                        TextButton(onClick = { selectedTipCategory = -1 }) { Text("← Բոլոր բաժինները", color = Color(0xFF9ED8C5)) }
+                                        Text(category.first, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
+                                        Text(category.second, color = Color(0xFFD7E8F5), fontSize = 12.sp)
+                                    }
+                                }
+                            }
+                            items(categoryTips[selectedTipCategory]) { tipIndex ->
+                                val tip = driverTips[tipIndex]
+                                Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp), elevation = CardDefaults.cardElevation(2.dp)) {
+                                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(tip.title, fontWeight = FontWeight.ExtraBold, color = Color(0xFF1557A0), fontSize = 16.sp)
+                                        Text(tip.body, color = Color(0xFF263746), fontSize = 14.sp, lineHeight = 20.sp)
+                                    }
+                                }
                             }
                         }
                     }
