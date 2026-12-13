@@ -212,6 +212,7 @@ fun QuestionBankScreen(onBack: () -> Unit) {
                         }
                         item { Card(colors = CardDefaults.cardColors(containerColor = Color.White)) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text(q.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                            if (q.medical) MedicalQuestionIllustration(q.text + " " + q.options.joinToString(" "))
                             q.options.forEachIndexed { i, option ->
                                 val picked = if (mode == "exam") answers[q.id] else selectedAnswer
                                 val bg = when { mode == "exam" && picked == i -> Color(0xFFDDF4E9); mode == "study" && selectedAnswer != -1 && i == q.correct -> Color(0xFFDDF4E9); mode == "study" && selectedAnswer == i && i != q.correct -> Color(0xFFFFE4E4); else -> Color(0xFFF4F7FA) }
@@ -223,7 +224,7 @@ fun QuestionBankScreen(onBack: () -> Unit) {
                             }
                         } } }
                         if (mode == "study" && selectedAnswer != -1) {
-                            item { if (q.medical) MedicalAnswerIllustration(q.text + " " + q.options[q.correct]) else RoadAnswerAnimation(q.text, selectedAnswer == q.correct) }
+                            item { if (q.medical) MedicalQuestionIllustration(q.text + " " + q.options[q.correct]) else RoadAnswerAnimation(q.text, selectedAnswer == q.correct) }
                             item { Card { Column(Modifier.padding(14.dp)) {
                                 Text(if (selectedAnswer == q.correct) "ՃԻՇՏ ՊԱՏԱՍԽԱՆ ✓" else "ՍԽԱԼ ՊԱՏԱՍԽԱՆ ✕", fontWeight = FontWeight.ExtraBold, color = if (selectedAnswer == q.correct) Color(0xFF087F65) else Color(0xFFB3261E))
                                 Text("Ճիշտ տարբերակ՝ ${q.correct + 1}. ${q.options[q.correct]}")
@@ -286,32 +287,83 @@ private fun RoadAnswerAnimation(question: String, correct: Boolean) {
 }
 
 @Composable
-private fun MedicalAnswerIllustration(description: String) {
+private fun MedicalQuestionIllustration(description: String) {
     val lower = description.lowercase()
-    val label = when {
-        "այրված" in lower -> "Այրվածքի սառեցում մաքուր հոսող ջրով"
-        "արյունահոս" in lower -> "Արյունահոսության դադարեցում՝ ուղղակի ճնշմամբ"
-        "անգիտակից" in lower || "շնչուղի" in lower -> "Շնչուղիների բացում և շնչառության ստուգում"
-        "կոտրվածք" in lower -> "Վնասված հատվածի անշարժացում"
-        "գլխի վնասվածք" in lower -> "Գլխի և իրանի անվտանգ դիրքավորում"
-        else -> "Առաջին օգնության ճիշտ գործողություն"
+    val type = when {
+        "այրված" in lower || "սառեցնել այրվածքը" in lower -> 0
+        "արյունահոս" in lower || "արյուն է հոսում" in lower || "արյունահոսությունը" in lower -> 1
+        "շնչառ" in lower || "շնչուղի" in lower || "անգիտակից" in lower || "գիտակցությունը կորցրած" in lower -> 2
+        "կոտրվածք" in lower || "անշարժաց" in lower || "ձեռքը" in lower -> 3
+        "գլխի վնասվածք" in lower || "ողնաշարի" in lower || "գլուխն ու իրանը" in lower -> 4
+        "կողքի" in lower || "կայուն կողքի" in lower || "ուշագնաց" in lower -> 5
+        else -> 6
     }
-    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFEAF4F0))) {
-        Column(Modifier.fillMaxWidth().padding(12.dp)) {
-            Text("ԱՌԱՋԻՆ ՕԳՆՈՒԹՅՈՒՆ • ՈՒՍՈՒՑՈՂԱԿԱՆ ՆԿԱՐ", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            Canvas(Modifier.fillMaxWidth().height(170.dp)) {
-                val cx=size.width*.5f; val cy=size.height*.52f
-                drawRect(Color(0xFFDCE8EF),Offset(0f,size.height*.72f),Size(size.width,size.height*.28f))
-                drawCircle(Color(0xFFFFD6B5),size.minDimension*.095f,Offset(cx-size.width*.16f,cy-size.height*.14f))
-                drawRoundRect(Color(0xFF2876B8),Offset(cx-size.width*.12f,cy-size.height*.20f),Size(size.width*.34f,size.height*.22f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(18f))
-                drawLine(Color(0xFF2876B8),Offset(cx-size.width*.02f,cy+size.height*.01f),Offset(cx+size.width*.18f,cy+size.height*.28f),12f)
-                drawLine(Color(0xFF2876B8),Offset(cx-size.width*.02f,cy+size.height*.01f),Offset(cx-size.width*.22f,cy+size.height*.25f),12f)
-                if ("այրված" in lower) { drawLine(Color(0xFF1687D9),Offset(cx+size.width*.25f,cy-size.height*.1f),Offset(cx+size.width*.25f,cy+size.height*.28f),8f); drawCircle(Color(0xFF1687D9),5f,Offset(cx+size.width*.25f,cy+size.height*.30f)) }
-                else if ("արյունահոս" in lower) { drawCircle(Color(0xFFC62828),8f,Offset(cx+size.width*.24f,cy+size.height*.02f)); drawLine(Color(0xFFFFFFFF),Offset(cx+size.width*.12f,cy+size.height*.03f),Offset(cx+size.width*.29f,cy+size.height*.03f),8f) }
-                else { drawLine(Color(0xFF16834A),Offset(cx-size.width*.28f,cy-size.height*.27f),Offset(cx-size.width*.10f,cy-size.height*.27f),7f); drawLine(Color(0xFF16834A),Offset(cx-size.width*.10f,cy-size.height*.27f),Offset(cx-size.width*.10f,cy-size.height*.12f),7f) }
+    val labels = listOf(
+        "ԱՅՐՎԱԾՔ • ՍԱՌԵՑՈՒՄ ՋՐՈՎ",
+        "ԱՐՅՈՒՆԱՀՈՍՈՒԹՅՈՒՆ • ՈՒՂՂԱԿԻ ՃՆՇՈՒՄ",
+        "ՇՆՉՈՒԹՅՈՒՆ • ՇՆՉՈՒՂԻՆԵՐԻ ՍՏՈՒԳՈՒՄ",
+        "ԿՈՏՐՎԱԾՔ • ՎԵՐՋՈՒՅԹԻ ԱՆՇԱՐԺԱՑՈՒՄ",
+        "ԳԼԽԻ ԵՎ ՈՂՆԱՇԱՐԻ ՎՆԱՍՎԱԾՔ",
+        "ԿԱՅՈՒՆ ԿՈՂՔԻ ԴԻՐՔ",
+        "ԱՌԱՋԻՆ ՕԳՆՈՒԹՅՈՒՆ • ԱՆՎՏԱՆԳՈՒԹՅՈՒՆ"
+    )
+    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFEAF4F0)), shape = RoundedCornerShape(18.dp)) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("ԱՌԱՋԻՆ ՕԳՆՈՒԹՅՈՒՆ • ՈՒՍՈՒՑՈՂԱԿԱՆ ՊԱՏԿԵՐ", fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, color = Color(0xFF155B50))
+            Canvas(Modifier.fillMaxWidth().height(190.dp).background(Color(0xFFF7FAFC), RoundedCornerShape(14.dp))) {
+                val w=size.width; val h=size.height
+                val skin=Color(0xFFFFD7B5); val blue=Color(0xFF2677B8); val dark=Color(0xFF24445D)
+                drawLine(Color(0xFFDCE6ED), Offset(0f,h*.82f), Offset(w,h*.82f), 4f)
+                when(type) {
+                    0 -> {
+                        drawRoundRect(skin, Offset(w*.18f,h*.42f), Size(w*.58f,h*.20f), cornerRadius=androidx.compose.ui.geometry.CornerRadius(35f))
+                        drawRoundRect(Color(0xFFE58B8B), Offset(w*.40f,h*.43f), Size(w*.20f,h*.18f), cornerRadius=androidx.compose.ui.geometry.CornerRadius(20f))
+                        drawLine(Color(0xFF8296A6), Offset(w*.16f,h*.13f), Offset(w*.16f,h*.36f), 9f)
+                        drawLine(Color(0xFF8296A6), Offset(w*.16f,h*.13f), Offset(w*.31f,h*.13f), 9f)
+                        for(i in 0..5) drawLine(Color(0xFF2699E8), Offset(w*(.25f+i*.07f),h*.16f), Offset(w*(.29f+i*.07f),h*.35f), 4f)
+                        drawCircle(Color(0xFF2699E8), 5f, Offset(w*.52f,h*.32f))
+                    }
+                    1 -> {
+                        drawRoundRect(skin, Offset(w*.14f,h*.46f), Size(w*.72f,h*.18f), cornerRadius=androidx.compose.ui.geometry.CornerRadius(30f))
+                        drawCircle(Color(0xFFC62828), 13f, Offset(w*.52f,h*.54f))
+                        drawRoundRect(Color.White, Offset(w*.43f,h*.43f), Size(w*.22f,h*.20f), cornerRadius=androidx.compose.ui.geometry.CornerRadius(9f))
+                        drawLine(blue, Offset(w*.52f,h*.18f), Offset(w*.52f,h*.40f), 13f)
+                        drawLine(blue, Offset(w*.52f,h*.28f), Offset(w*.40f,h*.39f), 11f)
+                        drawLine(blue, Offset(w*.52f,h*.28f), Offset(w*.64f,h*.39f), 11f)
+                    }
+                    2,4 -> {
+                        drawRoundRect(blue, Offset(w*.30f,h*.48f), Size(w*.48f,h*.22f), cornerRadius=androidx.compose.ui.geometry.CornerRadius(24f))
+                        drawCircle(skin, h*.12f, Offset(w*.27f,h*.52f))
+                        drawLine(dark, Offset(w*.23f,h*.52f), Offset(w*.14f,h*.62f), 7f)
+                        drawLine(blue, Offset(w*.42f,h*.68f), Offset(w*.35f,h*.83f), 10f)
+                        drawLine(blue, Offset(w*.64f,h*.68f), Offset(w*.74f,h*.83f), 10f)
+                        drawLine(Color(0xFF16865B), Offset(w*.12f,h*.25f), Offset(w*.26f,h*.25f), 7f)
+                        drawLine(Color(0xFF16865B), Offset(w*.26f,h*.25f), Offset(w*.26f,h*.38f), 7f)
+                        if(type==4) drawRoundRect(Color.White, Offset(w*.18f,h*.43f), Size(w*.20f,h*.18f), cornerRadius=androidx.compose.ui.geometry.CornerRadius(12f))
+                    }
+                    3 -> {
+                        drawRoundRect(skin, Offset(w*.23f,h*.43f), Size(w*.55f,h*.19f), cornerRadius=androidx.compose.ui.geometry.CornerRadius(30f))
+                        drawLine(blue, Offset(w*.32f,h*.22f), Offset(w*.66f,h*.70f), 15f)
+                        drawLine(Color.White, Offset(w*.33f,h*.23f), Offset(w*.65f,h*.68f), 5f)
+                        drawCircle(skin, 23f, Offset(w*.76f,h*.43f))
+                    }
+                    5 -> {
+                        drawRoundRect(blue, Offset(w*.24f,h*.49f), Size(w*.54f,h*.18f), cornerRadius=androidx.compose.ui.geometry.CornerRadius(30f))
+                        drawCircle(skin, h*.11f, Offset(w*.22f,h*.53f))
+                        drawLine(blue, Offset(w*.52f,h*.62f), Offset(w*.70f,h*.77f), 14f)
+                        drawLine(blue, Offset(w*.48f,h*.62f), Offset(w*.36f,h*.78f), 14f)
+                        drawLine(blue, Offset(w*.21f,h*.58f), Offset(w*.09f,h*.72f), 11f)
+                    }
+                    else -> {
+                        drawRoundRect(Color(0xFFDFE9F0), Offset(w*.18f,h*.25f), Size(w*.64f,h*.50f), cornerRadius=androidx.compose.ui.geometry.CornerRadius(24f))
+                        drawCircle(Color(0xFF16865B), 34f, Offset(w*.50f,h*.49f))
+                        drawLine(Color.White, Offset(w*.50f,h*.31f), Offset(w*.50f,h*.67f), 10f)
+                        drawLine(Color.White, Offset(w*.32f,h*.49f), Offset(w*.68f,h*.49f), 10f)
+                    }
+                }
             }
-            Text(label, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-            Text("Ուսումնական պատկերազարդում․ իրական դեպքի ժամանակ հետևիր շտապօգնության դիսպետչերի ցուցումներին։", fontSize = 11.sp, color = Color.Gray)
+            Text(labels[type], fontWeight = FontWeight.Bold, fontSize = 11.sp, color = Color(0xFF155B50))
+            Text("Նկարը ուսումնական սխեմա է․ իրական դեպքի ժամանակ նախ ապահովիր դեպքի վայրի անվտանգությունը և զանգիր 112։", fontSize = 10.sp, color = Color(0xFF61778A))
         }
     }
 }
