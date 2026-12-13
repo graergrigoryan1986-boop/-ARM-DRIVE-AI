@@ -21,6 +21,7 @@ dependencies {
  implementation("androidx.camera:camera-lifecycle:1.4.1")
  implementation("androidx.camera:camera-view:1.4.1")
  implementation("com.google.mlkit:image-labeling:17.0.9")
+ implementation("com.google.android.gms:play-services-ads:25.5.0")
  implementation("androidx.compose.ui:ui")
  implementation("androidx.compose.ui:ui-graphics")
  implementation("androidx.compose.ui:ui-tooling-preview")
