@@ -92,7 +92,7 @@ class MainActivity : ComponentActivity() {
 
             AppOpenAd.load(
                 this,
-                "ca-app-pub-3940256099942544/9257395921",
+                "ca-app-pub-9160338173466213/7985950466",
                 AdRequest.Builder().build(),
                 object : AppOpenAdLoadCallback() {
                     override fun onAdLoaded(ad: AppOpenAd) {
