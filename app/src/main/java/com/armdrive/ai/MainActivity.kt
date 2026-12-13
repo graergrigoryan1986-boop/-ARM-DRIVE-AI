@@ -87,6 +87,8 @@ private val questions = listOf(
 
 @Composable
 private fun ArmDriveQuiz() {
+    var authenticated by remember { mutableStateOf(false) }
+    if (!authenticated) { LoginScreen(onAuthenticated = { authenticated = true }); return }
     var index by remember { mutableIntStateOf(0) }
     var answer by remember { mutableIntStateOf(-1) }
     var animationRun by remember { mutableIntStateOf(0) }
@@ -95,6 +97,7 @@ private fun ArmDriveQuiz() {
     var showResult by remember { mutableStateOf(false) }
     var showAssistant by remember { mutableStateOf(false) }
     var showResources by remember { mutableStateOf(false) }
+    var showQuestionBank by remember { mutableStateOf(false) }
     var pageImages by remember { mutableStateOf<Map<Int, Bitmap>>(emptyMap()) }
     var imageStatus by remember { mutableStateOf("Բեռնում ենք պաշտոնական նկարները…") }
 
@@ -151,6 +154,10 @@ private fun ArmDriveQuiz() {
         DriverResourcesScreen(onBack = { showResources = false })
         return
     }
+    if (showQuestionBank) {
+        QuestionBankScreen(onBack = { showQuestionBank = false })
+        return
+    }
 
     val q = questions[index]
     MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF1557A0), secondary = Color(0xFF087F65))) {
@@ -165,6 +172,14 @@ private fun ArmDriveQuiz() {
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                item {
+                    OutlinedButton(onClick = { showQuestionBank = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text("📚 ԲՈԼՈՐ ՀԱՐՑԵՐԸ • ՈՒՍՈՒՑՈՒՄ • 20 ՀԱՐՑԱՆՈՑ ՔՆՆՈՒԹՅՈՒՆ")
+                    }
+                }
+                item {
+                    TextButton(onClick = { authenticated = false; context.getSharedPreferences("arm_drive_auth_v1", android.content.Context.MODE_PRIVATE).edit().putBoolean("loggedOut", true).apply() }, modifier = Modifier.fillMaxWidth()) { Text("ԵԼՔ") }
+                }
                 item {
                     OutlinedButton(onClick = { showResources = true }, modifier = Modifier.fillMaxWidth()) {
                         Text("🚘 ՕԳՏԱԿԱՐ ԽՈՐՀՈՒՐԴՆԵՐ • ՀՔԲ • ՆԿԱՐՆԵՐ")
