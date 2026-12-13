@@ -8,6 +8,14 @@ import android.view.ViewGroup
 import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.LoadAdError
+import com.google.android.gms.ads.MobileAds
+import com.google.android.gms.ads.appopen.AppOpenAd
+import com.google.android.gms.ads.appopen.AppOpenAdLoadCallback
+import com.google.android.gms.ads.FullScreenContentCallback
 import android.os.ParcelFileDescriptor
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -59,7 +67,55 @@ import kotlin.concurrent.thread
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { ArmDriveQuiz() }
+        // Google test App Open Ad. Replace with the publisher's own ad unit before release.
+        MobileAds.initialize(this) {
+            val prefs = getSharedPreferences("arm_drive_ads_v1", MODE_PRIVATE)
+            val isFirstLaunch = !prefs.getBoolean("has_opened_before", false)
+            prefs.edit().putBoolean("has_opened_before", true).apply()
+
+            if (isFirstLaunch) {
+                setContent { ArmDriveQuiz() }
+                return@initialize
+            }
+
+            var continued = false
+            val handler = Handler(Looper.getMainLooper())
+            val continueToApp = {
+                if (!continued && !isFinishing) {
+                    continued = true
+                    handler.removeCallbacksAndMessages(null)
+                    setContent { ArmDriveQuiz() }
+                }
+            }
+            // Never block the user if an ad is unavailable or slow.
+            handler.postDelayed({ continueToApp() }, 3500L)
+
+            AppOpenAd.load(
+                this,
+                "ca-app-pub-3940256099942544/9257395921",
+                AdRequest.Builder().build(),
+                object : AppOpenAdLoadCallback() {
+                    override fun onAdLoaded(ad: AppOpenAd) {
+                        if (continued || isFinishing) return
+                        ad.fullScreenContentCallback = object : FullScreenContentCallback() {
+                            override fun onAdDismissedFullScreenContent() {
+                                continueToApp()
+                            }
+
+                            override fun onAdFailedToShowFullScreenContent(error: com.google.android.gms.ads.AdError) {
+                                continueToApp()
+                            }
+                        }
+                        handler.removeCallbacksAndMessages(null)
+                        ad.show(this@MainActivity)
+                    }
+
+                    override fun onAdFailedToLoad(error: LoadAdError) {
+                        continueToApp()
+                    }
+                }
+            )
+        }
     }
 }
 
