@@ -1,7 +1,7 @@
 name: Android CI
 on:
   push:
-    branches: [ main ]
+    branches: [ '**' ]
   pull_request:
     branches: [ main ]
 permissions:
@@ -19,11 +19,18 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Build debug APK
-        run: gradle :app:assembleDebug
+        run: gradle :app:assembleClassicDebug :app:assembleRacingDebug
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: ARM-DRIVE-AI-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: ARM-DRIVE-AI-Classic-Sport
+          path: app/build/outputs/apk/classic/debug/app-classic-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload Racing APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ARM-DRIVE-AI-Racing
+          path: app/build/outputs/apk/racing/debug/app-racing-debug.apk
           if-no-files-found: error
           retention-days: 14
