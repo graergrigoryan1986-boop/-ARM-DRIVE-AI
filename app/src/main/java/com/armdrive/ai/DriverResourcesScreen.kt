@@ -237,19 +237,19 @@ fun DriverResourcesScreen(onBack: () -> Unit) {
 @Composable
 private fun DashboardSignalGallery(showYellow: Boolean) {
     val signals = if (showYellow) listOf(
-        Triple("ENGINE", "Շարժիչի անսարքություն", Color(0xFFD58B19)),
+        Triple("⚙", "Շարժիչի անսարքություն", Color(0xFFD58B19)),
         Triple("ABS", "Հակաբլոկավորման համակարգ", Color(0xFFD58B19)),
-        Triple("AIRBAG", "Անվտանգության բարձիկ", Color(0xFFD58B19)),
-        Triple("TPMS", "Անվադողի ճնշում", Color(0xFFD58B19)),
+        Triple("SRS", "Անվտանգության բարձիկ", Color(0xFFD58B19)),
+        Triple("◉", "Անվադողի ճնշում", Color(0xFFD58B19)),
         Triple("ESP", "Կայունացման համակարգ", Color(0xFFD58B19)),
         Triple("⚙", "Փոխանցման համակարգ", Color(0xFFD58B19))
     ) else listOf(
-        Triple("OIL", "Յուղի ճնշում", Color(0xFFC62828)),
-        Triple("TEMP", "Շարժիչի գերտաքացում", Color(0xFFC62828)),
+        Triple("🛢", "Յուղի ճնշում", Color(0xFFC62828)),
+        Triple("🌡", "Շարժիչի գերտաքացում", Color(0xFFC62828)),
         Triple("(!)", "Արգելակային համակարգ", Color(0xFFC62828)),
-        Triple("BAT", "Մարտկոցի լիցքավորում", Color(0xFFC62828)),
-        Triple("BELT", "Անվտանգության գոտի", Color(0xFF247BA0)),
-        Triple("HIGH", "Հեռահար լույսեր", Color(0xFF247BA0))
+        Triple("▣", "Մարտկոցի լիցքավորում", Color(0xFFC62828)),
+        Triple("♧", "Անվտանգության գոտի", Color(0xFF247BA0)),
+        Triple("≋", "Հեռահար լույսեր", Color(0xFF247BA0))
     )
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(if (showYellow) "ԴԵՂԻՆ / ՆԱՐՆՋԱԳՈՒՅՆ ԱԶԴԱՆՇԱՆՆԵՐ" else "ԿԱՐՄԻՐ ԵՎ ՏԵՂԵԿԱՏՎԱԿԱՆ ԱԶԴԱՆՇԱՆՆԵՐ", color = Color(0xFF61778A), fontWeight = FontWeight.ExtraBold, fontSize = 10.sp)
@@ -259,7 +259,7 @@ private fun DashboardSignalGallery(showYellow: Boolean) {
                     Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = Color(0xFFF3F6F9)), shape = RoundedCornerShape(13.dp)) {
                         Row(Modifier.fillMaxWidth().padding(9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Box(Modifier.size(42.dp).background(signal.third.copy(alpha = .12f), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-                                Text(signal.first, color = signal.third, fontSize = if (signal.first.length > 4) 8.sp else 12.sp, fontWeight = FontWeight.Black)
+                                Text(signal.first, color = signal.third, fontSize = if (signal.first.length > 4) 8.sp else 19.sp, fontWeight = FontWeight.Black)
                             }
                             Text(signal.second, color = Color(0xFF263746), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                         }
