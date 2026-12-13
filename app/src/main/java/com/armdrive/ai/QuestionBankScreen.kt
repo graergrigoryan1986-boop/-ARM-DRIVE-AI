@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,21 +59,27 @@ fun QuestionBankScreen(onBack: () -> Unit) {
     val q = currentList.getOrNull(selectedQuestion)
     val score = examQuestions.count { answers[it.id] == it.correct }
 
-    Scaffold(containerColor = Color(0xFFF2F5F9), topBar = {
-        Column(Modifier.fillMaxWidth().background(Color(0xFF12365A)).padding(14.dp)) {
-            Text("ARM DRIVE AI • ՀԱՐՑԱՇԱՐԵՐ", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-            TextButton(onClick = { if (mode == "menu") onBack() else { mode = "menu"; finished = false } }) { Text("← Վերադառնալ", color = Color.White) }
+    BackHandler(enabled = true) {
+        if (mode != "menu") { mode = "menu"; finished = false; selectedQuestion = 0 }
+        else onBack()
+    }
+
+    Scaffold(containerColor = Color(0xFFF4F7FB), topBar = {
+        Column(Modifier.fillMaxWidth().background(Color(0xFF102A43)).padding(horizontal = 20.dp, vertical = 18.dp)) {
+            Text("ARM DRIVE AI", color = Color(0xFF9ED8C5), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+            Text("Հարցաշարեր և քննություն", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+            TextButton(onClick = { if (mode == "menu") onBack() else { mode = "menu"; finished = false; selectedQuestion = 0 } }) { Text("‹  Վերադառնալ", color = Color(0xFFD7E8F5)) }
         }
     }) { pad ->
         when (mode) {
             "menu" -> LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                item { Text("Բոլոր հայերեն հարցերը՝ ${bank.size}", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Color(0xFF12365A)) }
+                item { Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFE6F0F8)), shape = RoundedCornerShape(20.dp)) { Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) { Text("ՀԱՅԵՐԵՆ ՀԱՐՑԱՇԱՐ", color = Color(0xFF39718A), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp); Text("${bank.size} հարց՝ պատրաստվելու և գիտելիքը ստուգելու համար", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF102A43)) } } }
                 item { Text("Ուսուցման ռեժիմում պատասխանները բացատրվում են յուրաքանչյուր հարցից հետո։ Քննական ռեժիմում արդյունքը և ճիշտ պատասխանները երևում են միայն «ԱՎԱՐՏԵԼ»-ից հետո։", fontSize = 13.sp, color = Color.Gray) }
-                item { Button(onClick = { mode = "exam"; examQuestions = bank.shuffled().take(20); selectedQuestion = 0; answers = emptyMap(); finished = false }, modifier = Modifier.fillMaxWidth()) { Text("20 ՀԱՐՑԱՆՈՑ ՔՆՆՈՒԹՅՈՒՆ") } }
+                item { Card(Modifier.fillMaxWidth().clickable { mode = "exam"; examQuestions = bank.shuffled().take(20); selectedQuestion = 0; answers = emptyMap(); finished = false }, colors = CardDefaults.cardColors(containerColor = Color(0xFF123B5D)), shape = RoundedCornerShape(20.dp)) { Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) { Text("ՔՆՆԱԿԱՆ ՌԵԺԻՄ", color = Color(0xFF9ED8C5), fontSize = 11.sp, fontWeight = FontWeight.Bold); Text("20 հարցանոց քննություն", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold); Text("Անցողիկ շեմ՝ 18 ճիշտ պատասխան", color = Color(0xFFD7E8F5), fontSize = 12.sp) }; Text("›", color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.Light) } } }
                 item { Text("ՈՒՍՈՒՄՆԱԿԱՆ ԲԱԺԻՆՆԵՐ ԸՍՏ ԽՄԲԵՐԻ", fontWeight = FontWeight.Bold) }
                 items((1..10).toList()) { g ->
                     val count = bank.count { it.group == g }
-                    Card(Modifier.fillMaxWidth().clickable { selectedGroup = g; selectedQuestion = 0; selectedAnswer = -1; mode = "study" }) {
+                    Card(Modifier.fillMaxWidth().clickable { selectedGroup = g; selectedQuestion = 0; selectedAnswer = -1; mode = "study" }, colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
                         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("Խումբ $g", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                             Text("$count հարց  ›", color = Color(0xFF1557A0))
@@ -114,11 +121,11 @@ fun QuestionBankScreen(onBack: () -> Unit) {
                             Text(q.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                             q.options.forEachIndexed { i, option ->
                                 val picked = if (mode == "exam") answers[q.id] else selectedAnswer
-                                val bg = when { mode == "study" && selectedAnswer != -1 && i == q.correct -> Color(0xFFDDF4E9); mode == "study" && selectedAnswer == i && i != q.correct -> Color(0xFFFFE4E4); else -> Color(0xFFF0F4F8) }
+                                val bg = when { mode == "exam" && picked == i -> Color(0xFFDDF4E9); mode == "study" && selectedAnswer != -1 && i == q.correct -> Color(0xFFDDF4E9); mode == "study" && selectedAnswer == i && i != q.correct -> Color(0xFFFFE4E4); else -> Color(0xFFF4F7FA) }
                                 Card(Modifier.fillMaxWidth().clickable(enabled = picked == null || picked == -1) {
                                     if (mode == "exam") answers = answers + (q.id to i) else { selectedAnswer = i; showExplanation = true }
                                 }, colors = CardDefaults.cardColors(containerColor = bg)) {
-                                    Text("${i + 1}. $option", Modifier.padding(13.dp))
+                                    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(30.dp).background(if (mode == "exam" && picked == i) Color(0xFF16865B) else Color(0xFFE3EAF1), RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) { Text("${i + 1}", color = if (mode == "exam" && picked == i) Color.White else Color(0xFF36536B), fontWeight = FontWeight.Bold) }; Spacer(Modifier.width(12.dp)); Text(option, Modifier.weight(1f), color = Color(0xFF20384D), fontWeight = if (mode == "exam" && picked == i) FontWeight.SemiBold else FontWeight.Normal); if (mode == "exam" && picked == i) Text("✓", color = Color(0xFF087F65), fontSize = 21.sp, fontWeight = FontWeight.ExtraBold) }
                                 }
                             }
                         } } }
@@ -140,7 +147,7 @@ fun QuestionBankScreen(onBack: () -> Unit) {
                                 }
                             }
                         }
-                        if (mode == "exam") item { Text("Պատասխանված է՝ ${answers.size}/20։ Ճիշտ/սխալ պատասխանները կբացվեն միայն քննությունն ավարտելուց հետո։", color = Color.Gray, fontSize = 12.sp) }
+                        if (mode == "exam") item { Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFE6F0F8)), shape = RoundedCornerShape(14.dp)) { Text("Ընտրված է՝ ${answers.size}/20 պատասխան։ Ընտրած տարբերակը նշվում է կանաչով։ Ճիշտ կամ սխալ լինելը կբացվի միայն քննության ավարտից հետո։", Modifier.padding(14.dp), color = Color(0xFF31536C), fontSize = 12.sp, fontWeight = FontWeight.Medium) } }
                     }
                 }
             }
