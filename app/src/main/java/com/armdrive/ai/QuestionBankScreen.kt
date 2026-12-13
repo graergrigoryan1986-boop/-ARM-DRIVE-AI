@@ -85,7 +85,7 @@ fun QuestionBankScreen(onBack: () -> Unit) {
     Scaffold(containerColor = Color(0xFFF4F7FB), topBar = {
         Column(Modifier.fillMaxWidth().background(Color(0xFF102A43)).padding(horizontal = 20.dp, vertical = 18.dp)) {
             Text("ARM DRIVE AI", color = Color(0xFF9ED8C5), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-            Text("Հարցաշարեր և քննություն", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+            Text("A/B/C հարցաշարեր և քննություն", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
             TextButton(onClick = { if (mode == "menu") onBack() else { mode = "menu"; finished = false; selectedQuestion = 0 } }) { Text("‹  Վերադառնալ", color = Color(0xFFD7E8F5)) }
         }
     }) { pad ->
@@ -106,9 +106,9 @@ fun QuestionBankScreen(onBack: () -> Unit) {
                 }
                 item { Text("Ուսուցման ռեժիմում պատասխանները բացատրվում են յուրաքանչյուր հարցից հետո։ Քննական ռեժիմում արդյունքը և ճիշտ պատասխանները երևում են միայն «ԱՎԱՐՏԵԼ»-ից հետո։", fontSize = 13.sp, color = Color.Gray) }
                 item { ExamEntryCard("A, B, C ԿԱՐԳԵՐ", "A, B, C կարգերի քննական հարցաշար", "20 հարց • տարբեր թեմաներից • անցողիկ շեմ՝ 18/20") { examTitle = "A, B, C կարգերի քննություն"; examQuestions = createMixedExam(bank); selectedQuestion = 0; answers = emptyMap(); finished = false; mode = "exam" } }
-                item { Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFE8EDF2)), shape = RoundedCornerShape(18.dp)) { Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) { Text("T ԿԱՐԳԵՐ", color = Color(0xFF526779), fontSize = 11.sp, fontWeight = FontWeight.Bold); Text("T կարգերի քննական հարցաշար", color = Color(0xFF20384D), fontSize = 18.sp, fontWeight = FontWeight.Bold); Text("T կարգի առանձին հարցեր առկա 1,050 հարցերի բազայում չկան։ Այս բաժինը կակտիվացվի T հարցաշարը ավելացնելուց հետո։", color = Color(0xFF526779), fontSize = 12.sp) } } }
-                item { ExamEntryCard("ԸՆԴՀԱՆՈՒՐ ՔՆՆՈՒԹՅՈՒՆ", "20 հարց՝ բոլոր 10 խմբերից", "Յուրաքանչյուր խմբից՝ 2 տարբեր հարց • անցողիկ շեմ՝ 18/20") { examTitle = "Ընդհանուր 20 հարցանոց քննություն"; examQuestions = createMixedExam(bank); selectedQuestion = 0; answers = emptyMap(); finished = false; mode = "exam" } }
-                item { Text("ՈՒՍՈՒՄՆԱԿԱՆ ԲԱԺԻՆՆԵՐ ԸՍՏ ԽՄԲԵՐԻ", fontWeight = FontWeight.Bold) }
+                item { Text("A/B/C կարգերի պաշտոնական հարցաշար • 10 թեմատիկ խումբ", color = Color(0xFF526779), fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+                item { ExamEntryCard("ԸՆԴՀԱՆՈՒՐ ՔՆՆՈՒԹՅՈՒՆ", "A/B/C կարգերի 20 հարցանոց փորձնական քննություն", "Բոլոր 10 խմբերից՝ յուրաքանչյուրից 2 պատահական հարց • անցողիկ շեմ՝ 18/20") { examTitle = "Ընդհանուր 20 հարցանոց քննություն"; examQuestions = createMixedExam(bank); selectedQuestion = 0; answers = emptyMap(); finished = false; mode = "exam" } }
+                item { Text("A/B/C ՀԱՐՑԱՇԱՐԵՐ՝ ԸՍՏ 10 ԽՄԲԵՐԻ", fontWeight = FontWeight.ExtraBold, color = Color(0xFF18364D), fontSize = 16.sp) }
                 items((1..10).toList()) { g ->
                     val count = bank.count { it.group == g }
                     val accents = listOf(Color(0xFF247BA0), Color(0xFF6C63A8), Color(0xFF39856B), Color(0xFFB77936), Color(0xFF3572A5))
