@@ -57,11 +57,16 @@ fun LoginScreen(onAuthenticated: () -> Unit) {
         if (prefs.getBoolean("registered", false) && !prefs.getBoolean("loggedOut", false) && prefs.getString("device", null) == currentDevice) onAuthenticated()
     }
 
-    Box(Modifier.fillMaxSize().background(Color(0xFFF2F5F9)), contentAlignment = Alignment.Center) {
-        Card(Modifier.fillMaxWidth().padding(20.dp), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+    Box(Modifier.fillMaxSize().background(Color(0xFF102A43)), contentAlignment = Alignment.Center) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("ARM DRIVE AI", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, letterSpacing = 2.sp)
+                Text("Քո ճանապարհը դեպի վստահ վարում", fontSize = 13.sp, color = Color(0xFFBBD3E3))
+            }
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)) {
             Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("ARM DRIVE AI", fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF12365A))
-                Text(if (register) "Ստեղծել հաշիվ" else "Մուտք գործել", fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text(if (register) "Ստեղծել հաշիվ" else "Բարի վերադարձ", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF102A43))
+                Text(if (register) "Գրանցվիր և սկսիր ուսուցումը" else "Մուտք գործիր քո հաշիվ", fontSize = 13.sp, color = Color(0xFF668095))
                 if (boundDevice != null && boundDevice != currentDevice) {
                     Text("Այս հաշիվը կապված է այլ սարքի հետ։ Սարքի փոփոխությունը և գաղտնաբառի վերականգնումը հասանելի են միայն ադմինիստրատորի հաստատմամբ։", color = Color(0xFFB3261E))
                 }
@@ -107,6 +112,7 @@ fun LoginScreen(onAuthenticated: () -> Unit) {
                 if (help) Text("Վերականգնումը կատարվում է միայն ARM DRIVE AI-ի ադմինիստրատորի միջոցով։ Այս տարբերակում սերվերային ադմին վահանակը դեռ միացված չէ։", fontSize = 12.sp, color = Color.Gray)
                 Text("Մեկ հաշիվ՝ մեկ սարք։ Ավտոմատ ելք չի կատարվում․ դուրս գալը կլինի օգտատիրոջ «ԵԼՔ» կոճակով։", fontSize = 11.sp, color = Color.Gray)
                 Text("Նշում․ լիցենզիայի և սարքի կապը ներկայումս տեղային MVP ստուգում է, ոչ սերվերային լիցենզավորում։", fontSize = 11.sp, color = Color(0xFF9A5B00))
+            }
             }
         }
     }
