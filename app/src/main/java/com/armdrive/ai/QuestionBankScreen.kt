@@ -1,0 +1,202 @@
+package com.armdrive.ai
+
+import android.graphics.BitmapFactory
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+import kotlin.random.Random
+
+private data class BankQuestion(
+    val id: String, val group: Int, val number: Int, val text: String,
+    val options: List<String>, val correct: Int, val page: Int, val medical: Boolean
+)
+
+private fun loadArmenianBank(context: android.content.Context): List<BankQuestion> {
+    val raw = context.assets.open("armenian_question_bank.json").bufferedReader().use { it.readText() }
+    val root = JSONObject(raw).getJSONArray("questions")
+    return (0 until root.length()).map { i ->
+        val q = root.getJSONObject(i); val opts = q.getJSONArray("options")
+        BankQuestion("${q.getInt("group")}-${q.getInt("number")}", q.getInt("group"), q.getInt("number"), q.getString("text"),
+            (0 until opts.length()).map { opts.getString(it) }, q.getInt("correct"), q.getInt("page"), q.optBoolean("medical"))
+    }
+}
+
+@Composable
+fun QuestionBankScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    val bank = remember { runCatching { loadArmenianBank(context) }.getOrDefault(emptyList()) }
+    var mode by remember { mutableStateOf("menu") }
+    var selectedGroup by remember { mutableIntStateOf(0) }
+    var selectedQuestion by remember { mutableIntStateOf(0) }
+    var selectedAnswer by remember { mutableIntStateOf(-1) }
+    var examQuestions by remember { mutableStateOf<List<BankQuestion>>(emptyList()) }
+    var answers by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    var finished by remember { mutableStateOf(false) }
+    var showExplanation by remember { mutableStateOf(false) }
+    val currentList = if (mode == "exam") examQuestions else bank.filter { selectedGroup == 0 || it.group == selectedGroup }
+    val q = currentList.getOrNull(selectedQuestion)
+    val score = examQuestions.count { answers[it.id] == it.correct }
+
+    Scaffold(containerColor = Color(0xFFF2F5F9), topBar = {
+        Column(Modifier.fillMaxWidth().background(Color(0xFF12365A)).padding(14.dp)) {
+            Text("ARM DRIVE AI • ՀԱՐՑԱՇԱՐԵՐ", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            TextButton(onClick = { if (mode == "menu") onBack() else { mode = "menu"; finished = false } }) { Text("← Վերադառնալ", color = Color.White) }
+        }
+    }) { pad ->
+        when (mode) {
+            "menu" -> LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                item { Text("Բոլոր հայերեն հարցերը՝ ${bank.size}", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Color(0xFF12365A)) }
+                item { Text("Ուսուցման ռեժիմում պատասխանները բացատրվում են յուրաքանչյուր հարցից հետո։ Քննական ռեժիմում արդյունքը և ճիշտ պատասխանները երևում են միայն «ԱՎԱՐՏԵԼ»-ից հետո։", fontSize = 13.sp, color = Color.Gray) }
+                item { Button(onClick = { mode = "exam"; examQuestions = bank.shuffled().take(20); selectedQuestion = 0; answers = emptyMap(); finished = false }, modifier = Modifier.fillMaxWidth()) { Text("20 ՀԱՐՑԱՆՈՑ ՔՆՆՈՒԹՅՈՒՆ") } }
+                item { Text("ՈՒՍՈՒՄՆԱԿԱՆ ԲԱԺԻՆՆԵՐ ԸՍՏ ԽՄԲԵՐԻ", fontWeight = FontWeight.Bold) }
+                items((1..10).toList()) { g ->
+                    val count = bank.count { it.group == g }
+                    Card(Modifier.fillMaxWidth().clickable { selectedGroup = g; selectedQuestion = 0; selectedAnswer = -1; mode = "study" }) {
+                        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Խումբ $g", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            Text("$count հարց  ›", color = Color(0xFF1557A0))
+                        }
+                    }
+                }
+            }
+            "study", "exam" -> {
+                if (q == null) {
+                    Box(Modifier.fillMaxSize().padding(pad), contentAlignment = Alignment.Center) { Text("Հարցերը չեն բեռնվել։ Ստուգիր տվյալների բազան։") }
+                } else if (mode == "exam" && finished) {
+                    LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        item { Text("ՔՆՆՈՒԹՅՈՒՆՆ ԱՎԱՐՏՎԱԾ Է", fontWeight = FontWeight.ExtraBold, fontSize = 22.sp) }
+                        item { Text("Արդյունք՝ $score / 20", fontSize = 24.sp, color = if (score >= 18) Color(0xFF087F65) else Color(0xFFB3261E), fontWeight = FontWeight.Bold) }
+                        item { Text(if (score >= 18) "ՀԱՋՈՂՈՒԹՅԱՄԲ ՀԱՆՁՆՎԱԾ Է" else "ՉԻ ՀԱՂԹԱՀԱՐՎԵԼ․ անհրաժեշտ է առնվազն 18 ճիշտ պատասխան", fontWeight = FontWeight.Bold) }
+                        items(examQuestions) { item ->
+                            val picked = answers[item.id]
+                            Card { Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text("Խումբ ${item.group} • Հարց ${item.number}", color = Color.Gray, fontSize = 12.sp)
+                                Text(item.text, fontWeight = FontWeight.SemiBold)
+                                item.options.forEachIndexed { i, option ->
+                                    Text("${i + 1}. $option", color = when { i == item.correct -> Color(0xFF087F65); i == picked -> Color(0xFFB3261E); else -> Color.DarkGray })
+                                }
+                                Text("Քո պատասխանը՝ ${picked?.plus(1) ?: "չի ընտրվել"} • Ճիշտ՝ ${item.correct + 1}", fontWeight = FontWeight.Bold)
+                            } }
+                        }
+                        item { Button(onClick = { mode = "menu"; finished = false }, modifier = Modifier.fillMaxWidth()) { Text("ՎԵՐԱԴԱՌՆԱԼ") } }
+                    }
+                } else {
+                    LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        item {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(if (mode == "exam") "ՔՆՆՈՒԹՅՈՒՆ" else "ՈՒՍՈՒՑՈՒՄ • ԽՈՒՄԲ ${q.group}", fontWeight = FontWeight.Bold)
+                                Text("${selectedQuestion + 1} / ${currentList.size}", color = Color(0xFF1557A0))
+                            }
+                            LinearProgressIndicator(progress = { (selectedQuestion + 1f) / currentList.size.coerceAtLeast(1) }, modifier = Modifier.fillMaxWidth())
+                        }
+                        item { Card(colors = CardDefaults.cardColors(containerColor = Color.White)) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(q.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                            q.options.forEachIndexed { i, option ->
+                                val picked = if (mode == "exam") answers[q.id] else selectedAnswer
+                                val bg = when { mode == "study" && selectedAnswer != -1 && i == q.correct -> Color(0xFFDDF4E9); mode == "study" && selectedAnswer == i && i != q.correct -> Color(0xFFFFE4E4); else -> Color(0xFFF0F4F8) }
+                                Card(Modifier.fillMaxWidth().clickable(enabled = picked == null || picked == -1) {
+                                    if (mode == "exam") answers = answers + (q.id to i) else { selectedAnswer = i; showExplanation = true }
+                                }, colors = CardDefaults.cardColors(containerColor = bg)) {
+                                    Text("${i + 1}. $option", Modifier.padding(13.dp))
+                                }
+                            }
+                        } } }
+                        if (mode == "study" && selectedAnswer != -1) {
+                            item { if (q.medical) MedicalAnswerIllustration(q.text + " " + q.options[q.correct]) else RoadAnswerAnimation(q.text, selectedAnswer == q.correct) }
+                            item { Card { Column(Modifier.padding(14.dp)) {
+                                Text(if (selectedAnswer == q.correct) "ՃԻՇՏ ՊԱՏԱՍԽԱՆ ✓" else "ՍԽԱԼ ՊԱՏԱՍԽԱՆ ✕", fontWeight = FontWeight.ExtraBold, color = if (selectedAnswer == q.correct) Color(0xFF087F65) else Color(0xFFB3261E))
+                                Text("Ճիշտ տարբերակ՝ ${q.correct + 1}. ${q.options[q.correct]}")
+                            } } }
+                        }
+                        item {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (mode == "exam") {
+                                    OutlinedButton(onClick = { if (selectedQuestion > 0) selectedQuestion-- }, enabled = selectedQuestion > 0, modifier = Modifier.weight(1f)) { Text("Նախորդ") }
+                                    Button(onClick = { if (selectedQuestion < 19) selectedQuestion++ else finished = true }, modifier = Modifier.weight(1f)) { Text(if (selectedQuestion == 19) "ԱՎԱՐՏԵԼ" else "Հաջորդ") }
+                                } else {
+                                    OutlinedButton(onClick = { if (selectedQuestion > 0) { selectedQuestion--; selectedAnswer = -1 } }, enabled = selectedQuestion > 0, modifier = Modifier.weight(1f)) { Text("Նախորդ") }
+                                    Button(onClick = { if (selectedQuestion < currentList.lastIndex) selectedQuestion++ else mode = "menu"; selectedAnswer = -1 }, modifier = Modifier.weight(1f)) { Text("Հաջորդ հարցը") }
+                                }
+                            }
+                        }
+                        if (mode == "exam") item { Text("Պատասխանված է՝ ${answers.size}/20։ Ճիշտ/սխալ պատասխանները կբացվեն միայն քննությունն ավարտելուց հետո։", color = Color.Gray, fontSize = 12.sp) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RoadAnswerAnimation(question: String, correct: Boolean) {
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(question, correct) { progress.snapTo(0f); progress.animateTo(1f, tween(1800)) }
+    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFE8F0F7))) {
+        Column(Modifier.fillMaxWidth().padding(12.dp)) {
+            Text("ՃԱՆԱՊԱՐՀԱՅԻՆ ԻՐԱՎԻՃԱԿ • ԱՆԻՄԱՑԻԱ", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Canvas(Modifier.fillMaxWidth().height(155.dp)) {
+                val roadTop = size.height * .2f; val roadBottom = size.height * .88f
+                drawRect(Color(0xFF4B5563), Offset(0f, roadTop), Size(size.width, roadBottom-roadTop))
+                for (i in 1..2) { val x=size.width*i/3f; var y=roadTop; while(y<roadBottom){drawLine(Color.White,Offset(x,y),Offset(x,y+17f),4f);y+=32f} }
+                val x = size.width * (.12f + .72f * progress.value)
+                val y = size.height*.57f
+                drawRoundRect(if(correct) Color(0xFF16834A) else Color(0xFFC62828), Offset(x,y), Size(size.width*.15f,size.height*.18f), cornerRadius=androidx.compose.ui.geometry.CornerRadius(12f))
+                drawCircle(Color.White, 7f, Offset(x+size.width*.035f,y+size.height*.18f)); drawCircle(Color.White,7f,Offset(x+size.width*.12f,y+size.height*.18f))
+                if (!correct) drawLine(Color.Red, Offset(x,y-20f), Offset(x+size.width*.15f,y+size.height*.22f), 6f)
+            }
+            Text(if (correct) "Ճիշտ ընթացքի ցուցադրում" else "Սխալ ընտրված տարբերակ․ համեմատիր ճիշտ պատասխանի հետ", fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+private fun MedicalAnswerIllustration(description: String) {
+    val lower = description.lowercase()
+    val label = when {
+        "այրված" in lower -> "Այրվածքի սառեցում մաքուր հոսող ջրով"
+        "արյունահոս" in lower -> "Արյունահոսության դադարեցում՝ ուղղակի ճնշմամբ"
+        "անգիտակից" in lower || "շնչուղի" in lower -> "Շնչուղիների բացում և շնչառության ստուգում"
+        "կոտրվածք" in lower -> "Վնասված հատվածի անշարժացում"
+        "գլխի վնասվածք" in lower -> "Գլխի և իրանի անվտանգ դիրքավորում"
+        else -> "Առաջին օգնության ճիշտ գործողություն"
+    }
+    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFEAF4F0))) {
+        Column(Modifier.fillMaxWidth().padding(12.dp)) {
+            Text("ԱՌԱՋԻՆ ՕԳՆՈՒԹՅՈՒՆ • ՈՒՍՈՒՑՈՂԱԿԱՆ ՆԿԱՐ", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Canvas(Modifier.fillMaxWidth().height(170.dp)) {
+                val cx=size.width*.5f; val cy=size.height*.52f
+                drawRect(Color(0xFFDCE8EF),Offset(0f,size.height*.72f),Size(size.width,size.height*.28f))
+                drawCircle(Color(0xFFFFD6B5),size.minDimension*.095f,Offset(cx-size.width*.16f,cy-size.height*.14f))
+                drawRoundRect(Color(0xFF2876B8),Offset(cx-size.width*.12f,cy-size.height*.20f),Size(size.width*.34f,size.height*.22f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(18f))
+                drawLine(Color(0xFF2876B8),Offset(cx-size.width*.02f,cy+size.height*.01f),Offset(cx+size.width*.18f,cy+size.height*.28f),12f)
+                drawLine(Color(0xFF2876B8),Offset(cx-size.width*.02f,cy+size.height*.01f),Offset(cx-size.width*.22f,cy+size.height*.25f),12f)
+                if ("այրված" in lower) { drawLine(Color(0xFF1687D9),Offset(cx+size.width*.25f,cy-size.height*.1f),Offset(cx+size.width*.25f,cy+size.height*.28f),8f); drawCircle(Color(0xFF1687D9),5f,Offset(cx+size.width*.25f,cy+size.height*.30f)) }
+                else if ("արյունահոս" in lower) { drawCircle(Color(0xFFC62828),8f,Offset(cx+size.width*.24f,cy+size.height*.02f)); drawLine(Color(0xFFFFFFFF),Offset(cx+size.width*.12f,cy+size.height*.03f),Offset(cx+size.width*.29f,cy+size.height*.03f),8f) }
+                else { drawLine(Color(0xFF16834A),Offset(cx-size.width*.28f,cy-size.height*.27f),Offset(cx-size.width*.10f,cy-size.height*.27f),7f); drawLine(Color(0xFF16834A),Offset(cx-size.width*.10f,cy-size.height*.27f),Offset(cx-size.width*.10f,cy-size.height*.12f),7f) }
+            }
+            Text(label, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            Text("Ուսումնական պատկերազարդում․ իրական դեպքի ժամանակ հետևիր շտապօգնության դիսպետչերի ցուցումներին։", fontSize = 11.sp, color = Color.Gray)
+        }
+    }
+}
